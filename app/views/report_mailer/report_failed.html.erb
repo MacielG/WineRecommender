@@ -1,0 +1,11 @@
+<h2>Report Generation Failed</h2>
+
+<p>Hi <%= @user.name %>,</p>
+
+<p>Unfortunately, your <%= @report.report_type.upcase %> report generation failed.</p>
+
+<p><strong>Error:</strong> <%= @error %></p>
+
+<p>Please try generating the report again, or contact support if the issue persists.</p>
+
+<p>Best regards,<br>Wine Recommender Team</p>

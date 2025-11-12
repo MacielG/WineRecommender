@@ -1,0 +1,42 @@
+<div class="col-md-6 col-lg-4 mb-3">
+  <div class="card h-100">
+    <% if wine.image_url.present? %>
+      <img src="<%= wine.image_url %>" class="card-img-top" alt="<%= wine.name %>">
+    <% else %>
+      <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+        <span class="text-white">🍷</span>
+      </div>
+    <% end %>
+    
+    <div class="card-body">
+      <h5 class="card-title"><%= wine.name %></h5>
+      <p class="card-text">
+        <small class="text-muted">
+          <%= wine.grape_type %> • <%= wine.region %>
+        </small>
+      </p>
+      
+      <p class="card-text">
+        <strong>$<%= wine.price %></strong> | 
+        <span class="badge bg-warning text-dark"><%= wine.rating %>/5 ⭐</span>
+      </p>
+
+      <% if defined?(recommendation) && recommendation %>
+        <div class="alert alert-info py-2 mb-2" role="alert">
+          <small>
+            <strong>Score:</strong> <%= recommendation.score.round(2) %>%<br>
+            <strong>Reason:</strong> <%= recommendation.reason %>
+          </small>
+        </div>
+      <% end %>
+
+      <p class="card-text">
+        <small><%= truncate(wine.description, length: 100) %></small>
+      </p>
+
+      <div class="d-grid gap-2">
+        <%= link_to "View Details", wine_path(wine), class: "btn btn-outline-primary btn-sm" %>
+      </div>
+    </div>
+  </div>
+</div>

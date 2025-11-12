@@ -1,0 +1,77 @@
+<div class="row">
+  <div class="col-md-4">
+    <% if @wine.image_url.present? %>
+      <img src="<%= @wine.image_url %>" alt="<%= @wine.name %>" class="img-fluid rounded">
+    <% else %>
+      <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+        <span class="text-white" style="font-size: 100px;">🍷</span>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="col-md-8">
+    <h1><%= @wine.name %></h1>
+    
+    <div class="mb-3">
+      <p class="text-muted">
+        <%= @wine.grape_type %> • <%= @wine.region %>, <%= @wine.country %>
+      </p>
+      <p class="text-muted">Vintage: <%= @wine.vintage_year %> | Producer: <%= @wine.producer %></p>
+    </div>
+
+    <div class="mb-3">
+      <h3 class="d-inline-block"><strong>${{ @wine.price }}</strong></h3>
+      <span class="badge bg-warning text-dark ms-2" style="font-size: 16px;">
+        <%= @wine.rating %>/5 ⭐ (<%= @wine.review_count %> reviews)
+      </span>
+    </div>
+
+    <div class="mb-4">
+      <h4>Chemical Composition</h4>
+      <table class="table table-sm">
+        <tbody>
+          <tr>
+            <td><strong>Alcohol:</strong></td>
+            <td><%= @wine.alcohol %>%</td>
+          </tr>
+          <tr>
+            <td><strong>Acidity:</strong></td>
+            <td><%= @wine.acidity %> g/L</td>
+          </tr>
+          <tr>
+            <td><strong>Tannins:</strong></td>
+            <td><%= @wine.tannins %> mg/L</td>
+          </tr>
+          <tr>
+            <td><strong>Residual Sugar:</strong></td>
+            <td><%= @wine.residual_sugar %> g/L</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @wine.flavor_notes.present? %>
+      <div class="mb-4">
+        <h4>Flavor Notes</h4>
+        <% @wine.flavor_notes.each do |note| %>
+          <span class="badge bg-secondary"><%= note %></span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="mb-4">
+      <h4>Description</h4>
+      <p><%= @wine.description %></p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <% if user_signed_in? %>
+        <% if @wine.user_id == current_user.id %>
+          <%= link_to "Edit", edit_wine_path(@wine), class: "btn btn-warning" %>
+          <%= link_to "Delete", wine_path(@wine), method: :delete, data: { confirm: "Are you sure?" }, class: "btn btn-danger" %>
+        <% end %>
+      <% end %>
+      <%= link_to "Back to Wines", wines_path, class: "btn btn-secondary" %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,83 @@
+<div class="row mb-4">
+  <div class="col-md-8">
+    <h1>Your Reports</h1>
+    <p class="text-muted">Generate and manage your wine recommendation reports</p>
+  </div>
+  <div class="col-md-4 text-end">
+    <div class="dropdown">
+      <button class="btn btn-primary dropdown-toggle" type="button" id="reportDropdown" data-bs-toggle="dropdown">
+        Generate Report
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="reportDropdown">
+        <li>
+          <%= button_to "PDF Report", reports_path, method: :post, params: { report: { report_type: 'pdf' } }, class: "dropdown-item" %>
+        </li>
+        <li>
+          <%= button_to "CSV Report", reports_path, method: :post, params: { report: { report_type: 'csv' } }, class: "dropdown-item" %>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <% if @reports.any? %>
+    <div class="col-md-12">
+      <table class="table table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Generated</th>
+            <th>Created At</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @reports.each do |report| %>
+            <tr>
+              <td>
+                <span class="badge bg-info">
+                  <%= report.report_type.upcase %>
+                </span>
+              </td>
+              <td>
+                <% case report.status %>
+                  <% when 'completed' %>
+                    <span class="badge bg-success">Completed</span>
+                  <% when 'processing' %>
+                    <span class="badge bg-warning">Processing</span>
+                  <% when 'failed' %>
+                    <span class="badge bg-danger">Failed</span>
+                  <% else %>
+                    <span class="badge bg-secondary">Pending</span>
+                  <% end %>
+              </td>
+              <td>
+                <% if report.generated_at %>
+                  <%= report.generated_at.strftime("%B %d, %Y %H:%M") %>
+                <% else %>
+                  —
+                <% end %>
+              </td>
+              <td><%= report.created_at.strftime("%B %d, %Y") %></td>
+              <td>
+                <% if report.status == 'completed' %>
+                  <%= link_to "Download", report_path(report), class: "btn btn-sm btn-success" %>
+                <% end %>
+                <%= link_to "Delete", report_path(report), method: :delete, data: { confirm: "Are you sure?" }, class: "btn btn-sm btn-danger" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        <p>You haven't generated any reports yet.</p>
+        <%= link_to "Generate Your First Report", reports_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

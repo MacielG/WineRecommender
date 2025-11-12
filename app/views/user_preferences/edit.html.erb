@@ -1,0 +1,79 @@
+<div class="row">
+  <div class="col-md-8 offset-md-2">
+    <h1>User Preferences</h1>
+    <p class="text-muted">Customize your wine preferences to get better recommendations</p>
+
+    <%= form_with(model: @user, local: true) do |form| %>
+      <% if @user.errors.any? %>
+        <div class="alert alert-danger">
+          <h4><%= pluralize(@user.errors.count, "error") %> prohibited changes:</h4>
+          <ul>
+            <% @user.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="mb-3">
+        <%= form.label :name %>
+        <%= form.text_field :name, class: "form-control" %>
+      </div>
+
+      <div class="mb-3">
+        <%= form.label :location, "Your Location (for winery routes)" %>
+        <%= form.text_field :location, class: "form-control", placeholder: "City, Country" %>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+          <h5>Wine Preferences</h5>
+        </div>
+        
+        <div class="card-body">
+          <div class="mb-3">
+            <%= form.label :grape_types, "Preferred Grape Types" %>
+            <%= form.collection_check_boxes :"preferences[grape_types]", 
+                @grape_types.map { |gt| [gt, gt] }, :first, :last do |b| %>
+              <div class="form-check">
+                <%= b.check_box %>
+                <%= b.label %>
+              </div>
+            <% end %>
+          </div>
+
+          <div class="mb-3">
+            <%= form.label :regions, "Preferred Regions" %>
+            <%= form.collection_check_boxes :"preferences[regions]", 
+                @regions.map { |r| [r, r] }, :first, :last do |b| %>
+              <div class="form-check">
+                <%= b.check_box %>
+                <%= b.label %>
+              </div>
+            <% end %>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <%= form.label :max_price, "Maximum Price ($)" %>
+                <%= form.number_field :"preferences[max_price]", class: "form-control", value: @user.preferences['max_price'] || 200 %>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <%= form.label :min_rating, "Minimum Rating" %>
+                <%= form.number_field :"preferences[min_rating]", step: 0.5, min: 0, max: 5, class: "form-control", value: @user.preferences['min_rating'] || 3.0 %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <%= form.submit "Save Preferences", class: "btn btn-primary" %>
+        <%= link_to "Cancel", root_path, class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

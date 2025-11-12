@@ -1,0 +1,113 @@
+<div class="row">
+  <div class="col-md-8 offset-md-2">
+    <h1>Add New Wine</h1>
+    
+    <%= form_with(model: @wine, local: true) do |form| %>
+      <% if @wine.errors.any? %>
+        <div class="alert alert-danger">
+          <h4><%= pluralize(@wine.errors.count, "error") %> prohibited this wine from being saved:</h4>
+          <ul>
+            <% @wine.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="mb-3">
+        <%= form.label :name %>
+        <%= form.text_field :name, class: "form-control" %>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6">
+          <div class="mb-3">
+            <%= form.label :grape_type %>
+            <%= form.select :grape_type, Wine::GRAPE_TYPES, {include_blank: "Select a grape type"}, class: "form-select" %>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="mb-3">
+            <%= form.label :region %>
+            <%= form.select :region, Wine::REGIONS, {include_blank: "Select a region"}, class: "form-select" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="mb-3">
+            <%= form.label :price %>
+            <%= form.number_field :price, step: 0.01, class: "form-control" %>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="mb-3">
+            <%= form.label :rating %>
+            <%= form.number_field :rating, min: 0, max: 5, step: 0.1, class: "form-control" %>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="mb-3">
+            <%= form.label :vintage_year %>
+            <%= form.text_field :vintage_year, class: "form-control" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <%= form.label :country %>
+        <%= form.text_field :country, class: "form-control" %>
+      </div>
+
+      <div class="mb-3">
+        <%= form.label :producer %>
+        <%= form.text_field :producer, class: "form-control" %>
+      </div>
+
+      <div class="mb-3">
+        <%= form.label :description %>
+        <%= form.text_area :description, rows: 4, class: "form-control" %>
+      </div>
+
+      <div class="mb-3">
+        <%= form.label :image_url %>
+        <%= form.url_field :image_url, class: "form-control" %>
+      </div>
+
+      <h4>Chemical Composition</h4>
+      
+      <div class="row">
+        <div class="col-md-3">
+          <div class="mb-3">
+            <%= form.label "Alcohol (%)" %>
+            <%= form.number_field "chemical_composition[alcohol]", step: 0.1, class: "form-control" %>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="mb-3">
+            <%= form.label "Acidity (g/L)" %>
+            <%= form.number_field "chemical_composition[acidity]", step: 0.1, class: "form-control" %>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="mb-3">
+            <%= form.label "Tannins (mg/L)" %>
+            <%= form.number_field "chemical_composition[tannins]", step: 0.1, class: "form-control" %>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="mb-3">
+            <%= form.label "Residual Sugar (g/L)" %>
+            <%= form.number_field "chemical_composition[residual_sugar]", step: 0.1, class: "form-control" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <%= form.submit "Create Wine", class: "btn btn-primary" %>
+        <%= link_to "Cancel", wines_path, class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

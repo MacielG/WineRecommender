@@ -1,0 +1,28 @@
+<h2>Your Wine Recommendations Are Ready!</h2>
+
+<p>Hi <%= @user.name %>,</p>
+
+<p>Your personalized wine recommendations have been generated based on your preferences. Check out your top recommendations below:</p>
+
+<table cellpadding="10" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+  <tr style="background: #f5f5f5; border-bottom: 1px solid #ddd;">
+    <th style="text-align: left; padding: 10px;">Wine</th>
+    <th style="text-align: left; padding: 10px;">Grape Type</th>
+    <th style="text-align: left; padding: 10px;">Region</th>
+    <th style="text-align: left; padding: 10px;">Score</th>
+  </tr>
+  <% @recommendations.each do |rec| %>
+    <tr style="border-bottom: 1px solid #ddd;">
+      <td style="padding: 10px;"><strong><%= rec.wine.name %></strong></td>
+      <td style="padding: 10px;"><%= rec.wine.grape_type %></td>
+      <td style="padding: 10px;"><%= rec.wine.region %></td>
+      <td style="padding: 10px;"><%= rec.score.round(2) %>%</td>
+    </tr>
+  <% end %>
+</table>
+
+<p style="margin-top: 20px;">
+  <%= link_to "View All Recommendations", recommendations_url, style: "display: inline-block; background: #8B0000; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;" %>
+</p>
+
+<p>Best regards,<br>Wine Recommender Team</p>

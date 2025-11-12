@@ -1,0 +1,74 @@
+<div class="row mb-4">
+  <div class="col-md-8">
+    <h1>Wine Tasting Routes</h1>
+    <p class="text-muted">Optimized routes to visit recommended wineries</p>
+  </div>
+  <div class="col-md-4 text-end">
+    <%= button_to "Generate New Route", wine_routes_path, method: :post, class: "btn btn-primary" %>
+  </div>
+</div>
+
+<div class="row">
+  <% if @wine_routes.any? %>
+    <div class="col-md-12">
+      <% @wine_routes.each do |route| %>
+        <div class="card mb-3">
+          <div class="card-header">
+            <h5><%= route.name %></h5>
+          </div>
+          
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-4">
+                <p>
+                  <strong>Total Distance:</strong><br>
+                  <%= route.total_distance %> km
+                </p>
+              </div>
+              <div class="col-md-4">
+                <p>
+                  <strong>Estimated Duration:</strong><br>
+                  <%= route.total_duration %> hours
+                </p>
+              </div>
+              <div class="col-md-4">
+                <p>
+                  <strong>Waypoints:</strong><br>
+                  <%= route.waypoints&.length || 0 %> stops
+                </p>
+              </div>
+            </div>
+
+            <% if route.waypoints&.length&.> 0 %>
+              <div class="mt-3">
+                <h6>Route Waypoints:</h6>
+                <ol>
+                  <% route.waypoints.each_with_index do |waypoint, index| %>
+                    <li>
+                      <small>
+                        <%= waypoint[0].round(4) %>, <%= waypoint[1].round(4) %>
+                      </small>
+                    </li>
+                  <% end %>
+                </ol>
+              </div>
+            <% end %>
+          </div>
+
+          <div class="card-footer">
+            <%= link_to "View Route", wine_route_path(route), class: "btn btn-sm btn-outline-primary" %>
+            <%= link_to "Delete", wine_route_path(route), method: :delete, data: { confirm: "Are you sure?" }, class: "btn btn-sm btn-danger" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        <p>You don't have any optimized routes yet.</p>
+        <p><small class="text-muted">Tip: Set your location in preferences and generate some recommendations first.</small></p>
+        <%= button_to "Generate Your First Route", wine_routes_path, method: :post, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

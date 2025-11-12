@@ -1,0 +1,318 @@
+// Bootstrap imports
+@import "bootstrap";
+
+// Color variables
+$wine-red: #8B0000;
+$wine-dark: #4a0e0e;
+$wine-light: #c41e3a;
+
+// Custom styles
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  color: #333;
+}
+
+// Navigation bar
+.navbar {
+  background: linear-gradient(135deg, $wine-dark 0%, $wine-red 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+    
+    &:hover {
+      transform: scale(1.05);
+      transition: transform 0.3s ease;
+    }
+  }
+  
+  .nav-link {
+    transition: color 0.3s ease;
+    
+    &:hover {
+      color: #ffc107 !important;
+    }
+  }
+}
+
+// Cards
+.card {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+  
+  .card-header {
+    border-bottom: 2px solid $wine-red;
+    font-weight: bold;
+    color: white;
+  }
+}
+
+// Buttons
+.btn-primary {
+  background: linear-gradient(135deg, $wine-red 0%, $wine-light 100%);
+  border: none;
+  font-weight: 600;
+  padding: 0.5rem 1.5rem;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    background: linear-gradient(135deg, $wine-light 0%, $wine-red 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(139, 0, 0, 0.3);
+  }
+}
+
+.btn-secondary {
+  background-color: #6c757d;
+  
+  &:hover {
+    background-color: #5a6268;
+  }
+}
+
+.btn-outline-primary {
+  color: $wine-red;
+  border-color: $wine-red;
+  
+  &:hover {
+    background-color: $wine-red;
+    border-color: $wine-red;
+  }
+}
+
+// Badges
+.badge {
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  
+  &.bg-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+  }
+  
+  &.bg-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%) !important;
+    color: white;
+  }
+  
+  &.bg-danger {
+    background: linear-gradient(135deg, $wine-red 0%, $wine-light 100%) !important;
+  }
+}
+
+// Wine cards
+.wine-card {
+  .card-img-top {
+    height: 200px;
+    object-fit: cover;
+    border-radius: 8px 8px 0 0;
+  }
+  
+  .wine-price {
+    font-size: 1.5rem;
+    color: $wine-red;
+    font-weight: bold;
+  }
+  
+  .wine-rating {
+    color: #ffc107;
+    font-weight: bold;
+  }
+}
+
+// Dashboard
+.dashboard-stat {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 2rem;
+  border-radius: 8px;
+  text-align: center;
+  
+  h6 {
+    opacity: 0.9;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .stat-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+  }
+}
+
+// Tables
+.table {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  
+  thead {
+    background: linear-gradient(135deg, $wine-dark 0%, $wine-red 100%);
+    color: white;
+    font-weight: 600;
+    
+    th {
+      border: none;
+      padding: 1rem;
+    }
+  }
+  
+  tbody tr {
+    transition: background-color 0.3s ease;
+    
+    &:hover {
+      background-color: #f5f5f5;
+    }
+    
+    td {
+      border: none;
+      padding: 1rem;
+      vertical-align: middle;
+    }
+  }
+}
+
+// Forms
+.form-control, .form-select {
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  padding: 0.75rem 1rem;
+  transition: all 0.3s ease;
+  
+  &:focus {
+    border-color: $wine-red;
+    box-shadow: 0 0 0 0.2rem rgba(139, 0, 0, 0.25);
+  }
+}
+
+.form-label {
+  font-weight: 600;
+  color: $wine-dark;
+  margin-bottom: 0.5rem;
+}
+
+// Alerts
+.alert {
+  border: none;
+  border-radius: 8px;
+  border-left: 4px solid;
+  
+  &.alert-success {
+    border-left-color: #28a745;
+    background: #e8f5e9;
+    color: #1b5e20;
+  }
+  
+  &.alert-danger {
+    border-left-color: $wine-red;
+    background: #ffebee;
+    color: $wine-dark;
+  }
+  
+  &.alert-info {
+    border-left-color: #17a2b8;
+    background: #e1f5fe;
+    color: #01579b;
+  }
+}
+
+// Footer
+footer {
+  background: linear-gradient(135deg, $wine-dark 0%, $wine-red 100%);
+  color: white;
+  margin-top: 3rem;
+  padding: 2rem 0;
+  
+  a {
+    color: #ffc107;
+    
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .navbar-brand {
+    font-size: 1.2rem;
+  }
+  
+  .card {
+    margin-bottom: 1rem;
+  }
+  
+  .dashboard-stat {
+    margin-bottom: 1rem;
+  }
+  
+  .table {
+    font-size: 0.875rem;
+  }
+}
+
+// Print styles
+@media print {
+  .navbar, footer {
+    display: none;
+  }
+  
+  body {
+    background: white;
+  }
+  
+  .card {
+    page-break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ddd;
+  }
+}
+
+// Animations
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
+
+// Utility classes
+.text-wine-red {
+  color: $wine-red;
+}
+
+.bg-wine-red {
+  background-color: $wine-red;
+}
+
+.border-wine-red {
+  border-color: $wine-red;
+}
+
+.shadow-lg {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.rounded-lg {
+  border-radius: 12px;
+}

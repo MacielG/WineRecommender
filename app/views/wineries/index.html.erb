@@ -1,0 +1,77 @@
+<div class="row mb-4">
+  <div class="col-md-12">
+    <h1>Wine Wineries</h1>
+    <p class="text-muted">Browse wineries and plan your wine tasting visits</p>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-12">
+    <form method="get" action="<%= wineries_path %>" class="row g-3">
+      <div class="col-md-6">
+        <%= text_field_tag :query, params[:query], placeholder: "Search wineries...", class: "form-control" %>
+      </div>
+      
+      <div class="col-md-4">
+        <%= text_field_tag :region, params[:region], placeholder: "Filter by region", class: "form-control" %>
+      </div>
+
+      <div class="col-md-2">
+        <%= submit_tag "Search", class: "btn btn-primary w-100" %>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row">
+  <% if @wineries.any? %>
+    <div class="col-md-12">
+      <table class="table table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>Name</th>
+            <th>Region</th>
+            <th>Country</th>
+            <th>Contact</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @wineries.each do |winery| %>
+            <tr>
+              <td><strong><%= winery.name %></strong></td>
+              <td><%= winery.region %></td>
+              <td><%= winery.country %></td>
+              <td>
+                <% if winery.phone.present? %>
+                  <small><%= winery.phone %></small><br>
+                <% end %>
+                <% if winery.email.present? %>
+                  <small><a href="mailto:<%= winery.email %>"><%= winery.email %></a></small>
+                <% end %>
+              </td>
+              <td>
+                <%= link_to "View", winery_path(winery), class: "btn btn-sm btn-outline-primary" %>
+                <% if winery.website.present? %>
+                  <%= link_to "Website", winery.website, target: "_blank", class: "btn btn-sm btn-outline-secondary" %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        No wineries found matching your criteria.
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<% if @wineries.respond_to?(:total_pages) %>
+  <nav class="mt-4">
+    <%= paginate @wineries %>
+  </nav>
+<% end %>

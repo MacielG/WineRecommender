@@ -1,0 +1,64 @@
+<div class="row mb-4">
+  <div class="col-md-12">
+    <h1>Wine Catalog</h1>
+    <p class="text-muted">Browse our complete collection of wines</p>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-12">
+    <form method="get" action="<%= wines_path %>" class="row g-3">
+      <div class="col-md-3">
+        <%= text_field_tag :query, params[:query], placeholder: "Search wines...", class: "form-control" %>
+      </div>
+      
+      <div class="col-md-2">
+        <%= select_tag :grape_type, options_for_select(@grape_types, params[:grape_type]), include_blank: "All Grapes", class: "form-select" %>
+      </div>
+      
+      <div class="col-md-2">
+        <%= select_tag :region, options_for_select(@regions, params[:region]), include_blank: "All Regions", class: "form-select" %>
+      </div>
+
+      <div class="col-md-2">
+        <%= text_field_tag :min_price, params[:min_price], placeholder: "Min Price", type: "number", class: "form-control" %>
+      </div>
+
+      <div class="col-md-2">
+        <%= text_field_tag :max_price, params[:max_price], placeholder: "Max Price", type: "number", class: "form-control" %>
+      </div>
+
+      <div class="col-md-1">
+        <%= submit_tag "Filter", class: "btn btn-primary w-100" %>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <% if user_signed_in? %>
+    <div class="col-md-12">
+      <%= link_to "Add New Wine", new_wine_path, class: "btn btn-success" %>
+    </div>
+  <% end %>
+</div>
+
+<div class="row">
+  <% if @wines.any? %>
+    <% @wines.each do |wine| %>
+      <%= render "wine_card", wine: wine %>
+    <% end %>
+  <% else %>
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        No wines found matching your criteria.
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<% if @wines.respond_to?(:total_pages) %>
+  <nav class="mt-4">
+    <%= paginate @wines %>
+  </nav>
+<% end %>

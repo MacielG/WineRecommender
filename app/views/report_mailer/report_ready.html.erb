@@ -1,0 +1,18 @@
+<h2>Your Wine Report Is Ready!</h2>
+
+<p>Hi <%= @user.name %>,</p>
+
+<p>Your <%= @report.report_type.upcase %> wine recommendation report has been generated and is ready for download.</p>
+
+<p style="margin-top: 20px;">
+  <%= link_to "Download Your Report", report_url(@report), style: "display: inline-block; background: #8B0000; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;" %>
+</p>
+
+<p style="margin-top: 20px;">Report Details:</p>
+<ul>
+  <li><strong>Type:</strong> <%= @report.report_type.upcase %></li>
+  <li><strong>Generated:</strong> <%= @report.created_at.strftime("%B %d, %Y at %H:%M") %></li>
+  <li><strong>Recommendations Included:</strong> <%= @user.recommendations.count %></li>
+</ul>
+
+<p>Best regards,<br>Wine Recommender Team</p>

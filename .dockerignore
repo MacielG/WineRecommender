@@ -1,0 +1,13 @@
+.git
+.gitignore
+.bundle
+log
+tmp
+vendor/bundle
+coverage
+.rspec
+node_modules
+spec
+README.md
+.env*
+!.env.example

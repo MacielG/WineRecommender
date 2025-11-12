@@ -1,0 +1,74 @@
+<div class="row mb-4">
+  <div class="col-md-8">
+    <h1>Your Wine Recommendations</h1>
+    <p class="text-muted">Personalized recommendations based on your preferences</p>
+  </div>
+  <div class="col-md-4 text-end">
+    <%= button_to "Generate New Recommendations", recommendations_path, method: :post, class: "btn btn-primary" %>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-body">
+        <p>
+          <strong>Total Recommendations:</strong> <%= @recommendations.count %><br>
+          <strong>Average Score:</strong> <%= @average_score %>%
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <% if @recommendations.any? %>
+    <% @recommendations.each do |recommendation| %>
+      <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card h-100">
+          <div class="card-header bg-dark text-white">
+            <div class="d-flex justify-content-between align-items-center">
+              <span><strong>#<%= recommendation.rank %></strong></span>
+              <span class="badge bg-success"><%= recommendation.score.round(2) %>%</span>
+            </div>
+          </div>
+          
+          <div class="card-body">
+            <h5 class="card-title"><%= recommendation.wine.name %></h5>
+            <p class="card-text">
+              <small class="text-muted">
+                <%= recommendation.wine.grape_type %> • <%= recommendation.wine.region %>
+              </small>
+            </p>
+            
+            <p class="card-text">
+              <strong>${{ recommendation.wine.price }}</strong> | 
+              <span class="badge bg-warning text-dark"><%= recommendation.wine.rating %>/5</span>
+            </p>
+
+            <div class="alert alert-info py-2 mb-2" role="alert">
+              <small>
+                <strong>Why recommended:</strong> <%= recommendation.reason %>
+              </small>
+            </div>
+
+            <p class="card-text">
+              <small><%= truncate(recommendation.wine.description, length: 80) %></small>
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <%= link_to "View Details", wine_path(recommendation.wine), class: "btn btn-outline-primary btn-sm w-100" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        <p>You don't have any recommendations yet.</p>
+        <%= button_to "Generate Recommendations", recommendations_path, method: :post, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

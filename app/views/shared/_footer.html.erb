@@ -1,0 +1,24 @@
+<footer class="bg-dark text-light mt-5 py-4">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-4">
+        <h5>Wine Recommender</h5>
+        <p>Your personal wine recommendation platform</p>
+      </div>
+      <div class="col-md-4">
+        <h5>Links</h5>
+        <ul class="list-unstyled">
+          <li><%= link_to "Wines", wines_path, class: "text-light" %></li>
+          <li><%= link_to "Wineries", wineries_path, class: "text-light" %></li>
+          <li><%= link_to "About", "#", class: "text-light" %></li>
+        </ul>
+      </div>
+      <div class="col-md-4">
+        <h5>Contact</h5>
+        <p>Email: support@winerecommender.com</p>
+      </div>
+    </div>
+    <hr class="bg-light">
+    <p class="text-center">&copy; 2024 Wine Recommender. All rights reserved.</p>
+  </div>
+</footer>

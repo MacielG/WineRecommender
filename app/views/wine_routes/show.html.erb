@@ -1,0 +1,61 @@
+<div class="row mb-4">
+  <%= link_to "← Back to Routes", wine_routes_path, class: "btn btn-secondary mb-3" %>
+</div>
+
+<div class="row">
+  <div class="col-md-12">
+    <h1><%= @wine_route.name %></h1>
+    
+    <div class="card mb-4">
+      <div class="card-header bg-dark text-white">
+        <h5>Route Details</h5>
+      </div>
+      
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <h6>Total Distance</h6>
+            <p class="display-6"><%= @wine_route.total_distance %> <small>km</small></p>
+          </div>
+          <div class="col-md-4">
+            <h6>Estimated Duration</h6>
+            <p class="display-6"><%= @wine_route.total_duration %> <small>hours</small></p>
+          </div>
+          <div class="col-md-4">
+            <h6>Waypoints</h6>
+            <p class="display-6"><%= @wine_route.waypoints&.length || 0 %> <small>stops</small></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <% if @wine_route.waypoints&.length&.> 0 %>
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          <h5>Route Waypoints</h5>
+        </div>
+        
+        <div class="card-body">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @wine_route.waypoints.each_with_index do |waypoint, index| %>
+                <tr>
+                  <td><strong><%= index + 1 %></strong></td>
+                  <td><%= waypoint[0].round(6) %></td>
+                  <td><%= waypoint[1].round(6) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
