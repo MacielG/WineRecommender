@@ -28,6 +28,13 @@
 # classe, mensagem e primeiras linhas do trace), via trecho_excecao() —
 # correção do limite medido na Run #5, em que a linha do erro de
 # inicialização ficou fora das caudas gravadas.
+# Run #8 (21/12/2026): o app recebeu o LOTE INTEIRO da auditoria do scaffold
+# (18 RESTAURAR + 1 REMOVER; commit do lote na master, espelhado nesta branch).
+# E a harness ganhou o passo 3a-bis: com o db:prepare verde, o db/schema.rb
+# gerado dentro do contêiner é copiado pro checkout e commitado nesta branch
+# pelo próprio script (item 16 do lote — o schema nasce do prepare verde, não
+# se escreve à mão); sem prepare verde, o item fica registrado como pendente
+# no resultado, com o motivo.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -103,6 +110,32 @@ echo "- \`rails db:prepare\` (RAILS_ENV=test): exit $DB_EXIT" >> "$RES"
 if [ "$DB_EXIT" -ne 0 ]; then
   trecho_excecao prova/logs/db-prepare.log "db:prepare"
   { echo; echo "Últimas linhas do db:prepare:"; echo '```'; tail -n 15 prova/logs/db-prepare.log; echo '```'; } >> "$RES"
+fi
+
+# --- 3a-bis. schema.rb gerado pelo prepare verde (item 16 do lote) ------------
+# O db:prepare verde gera db/schema.rb dentro do contêiner do serviço prova.
+# Ele é copiado pro checkout e commitado NESTA branch pelo próprio script
+# (o passo final do workflow só grava o resultado.md). O push daqui não
+# redispara o workflow: db/schema.rb não está nos paths dele (e o commit vai
+# com [skip ci] por garantia).
+if [ "$DB_EXIT" -eq 0 ]; then
+  if $COMPOSE_PROVA cp prova:/app/db/schema.rb db/schema.rb > prova/logs/schema-cp.log 2>&1 && [ -s db/schema.rb ]; then
+    echo "- \`db/schema.rb\` gerado pelo db:prepare verde e copiado do contêiner ($(wc -c < db/schema.rb) bytes)." >> "$RES"
+    git config user.name "github-actions[bot]"
+    git config user.email "github-actions[bot]@users.noreply.github.com"
+    git add db/schema.rb
+    if git diff --cached --quiet; then
+      echo "- \`db/schema.rb\` idêntico ao já versionado nesta branch — nada a commitar." >> "$RES"
+    elif git commit -m "prova: db/schema.rb gerado no db:prepare verde (execução ${GITHUB_RUN_ID:-local}) [skip ci]" > prova/logs/schema-commit.log 2>&1 && git push origin HEAD:prova-wine > prova/logs/schema-push.log 2>&1; then
+      echo "- \`db/schema.rb\` commitado e enviado à branch prova-wine pela harness." >> "$RES"
+    else
+      echo "- \`db/schema.rb\` gerado e copiado, mas o commit/push a partir do script falhou — ver artefato de logs (schema-commit.log/schema-push.log)." >> "$RES"
+    fi
+  else
+    echo "- \`db/schema.rb\`: db:prepare verde, mas a cópia do contêiner falhou — ver artefato de logs (schema-cp.log). Item 16 segue pendente." >> "$RES"
+  fi
+else
+  echo "- \`db/schema.rb\`: db:prepare NÃO ficou verde (exit $DB_EXIT) — schema não gerado nesta execução. Item 16 segue pendente." >> "$RES"
 fi
 
 # --- 3b. Boot + HTTP ----------------------------------------------------------
