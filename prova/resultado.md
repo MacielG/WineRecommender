@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-21 08:03:16
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50756447791
+- Data (UTC): 2026-12-21 08:19:48
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50758956768
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -10,177 +10,181 @@
 
 db:prepare — trecho decisivo (anúncio da exceção):
 ```
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 bin/rails aborted!
-NoMethodError: undefined method `devise' for class User (NoMethodError)
-/app/app/models/user.rb:2:in `<class:User>'
-/app/app/models/user.rb:1:in `<main>'
-/app/config/routes.rb:2:in `block in <main>'
-/app/config/routes.rb:1:in `<main>'
-/app/config/environment.rb:5:in `<main>'
-Tasks: TOP => db:prepare => db:load_config => environment
+StandardError: An error has occurred, this and all later migrations canceled: (StandardError)
+
+PG::DuplicateTable: ERROR:  relation "index_wine_routes_on_user_id" already exists
+/app/db/migrate/20240101000006_create_wine_routes.rb:3:in `change'
+
+Caused by:
+ActiveRecord::StatementInvalid: PG::DuplicateTable: ERROR:  relation "index_wine_routes_on_user_id" already exists (ActiveRecord::StatementInvalid)
+/app/db/migrate/20240101000006_create_wine_routes.rb:3:in `change'
+
+Caused by:
+PG::DuplicateTable: ERROR:  relation "index_wine_routes_on_user_id" already exists (PG::DuplicateTable)
+/app/db/migrate/20240101000006_create_wine_routes.rb:3:in `change'
+Tasks: TOP => db:prepare
 (See full trace by running task with --trace)
+Created database 'wine_recommender_test'
+== 20240101000001 CreateUsers: migrating ======================================
+-- create_table(:users)
+   -> 0.0082s
+== 20240101000001 CreateUsers: migrated (0.0083s) =============================
+
+== 20240101000002 CreateWines: migrating ======================================
+-- create_table(:wines)
+   -> 0.0150s
+-- add_foreign_key(:wines, :users, {:on_delete=>:nullify})
+   -> 0.0033s
+== 20240101000002 CreateWines: migrated (0.0184s) =============================
+
+== 20240101000003 CreateRecommendations: migrating ============================
+-- create_table(:recommendations)
+   -> 0.0136s
 ```
 
 Últimas linhas do db:prepare:
 ```
-time="2026-12-21T08:06:42Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
-bin/rails aborted!
-NoMethodError: undefined method `devise' for class User (NoMethodError)
-/app/app/models/user.rb:2:in `<class:User>'
-/app/app/models/user.rb:1:in `<main>'
-/app/config/routes.rb:2:in `block in <main>'
-/app/config/routes.rb:1:in `<main>'
-/app/config/environment.rb:5:in `<main>'
-Tasks: TOP => db:prepare => db:load_config => environment
-(See full trace by running task with --trace)
+   -> 0.0136s
+== 20240101000003 CreateRecommendations: migrated (0.0136s) ===================
+
+== 20240101000004 CreateReports: migrating ====================================
+-- create_table(:reports)
+   -> 0.0096s
+== 20240101000004 CreateReports: migrated (0.0097s) ===========================
+
+== 20240101000005 CreateWineries: migrating ===================================
+-- create_table(:wineries)
+   -> 0.0085s
+== 20240101000005 CreateWineries: migrated (0.0085s) ==========================
+
+== 20240101000006 CreateWineRoutes: migrating =================================
+-- create_table(:wine_routes)
 ```
 - `db/schema.rb`: db:prepare NÃO ficou verde (exit 1) — schema não gerado nesta execução. Item 16 segue pendente.
-- Boot do servidor + GET /health: HTTP 000
+- Boot do servidor + GET /health: HTTP 500
 
 Log do boot/HTTP:
 ```
-time="2026-12-21T08:06:45Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-HTTP_STATUS=000
+time="2026-12-21T08:24:19Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+HTTP_STATUS=500
 --- corpo da resposta /health ---
-
+Puma caught this error: /app/app/helpers/application_helper.rb:182: syntax error, unexpected string literal, expecting `do' or '{' or '('
+      link_to "Share on Facebook", facebook_...
+              ^
+/app/app/helpers/application_helper.rb:185: syntax error, unexpected `end' (SyntaxError)
+/usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `require'
+/usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `bl
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
 => Run `bin/rails server --help` for more startup options
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
-Exiting
-/usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/dynamic_matchers.rb:22:in `method_missing': undefined method `devise' for class User (NoMethodError)
-	from /app/app/models/user.rb:2:in `<class:User>'
-	from /app/app/models/user.rb:1:in `<main>'
-	from /usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `require'
-	from /usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `block (2 levels) in replace_require'
-	from /usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
-	from /usr/local/bundle/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:26:in `require'
-	from /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/inflector/methods.rb:290:in `const_get'
-	from /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/inflector/methods.rb:290:in `constantize'
-	from /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/core_ext/string/inflections.rb:74:in `constantize'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:327:in `get'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:83:in `to'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:78:in `modules'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:95:in `routes'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:162:in `default_used_route'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:72:in `initialize'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:361:in `new'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:361:in `add_mapping'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:243:in `block in devise_for'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:242:in `each'
-	from /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:242:in `devise_for'
-	from /app/config/routes.rb:2:in `block in <main>'
-	from /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:448:in `instance_exec'
-	from /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:448:in `eval_block'
-	from /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:430:in `draw'
-	from /app/config/routes.rb:1:in `<main>'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:50:in `load'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:50:in `block in load_paths'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:50:in `each'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:50:in `load_paths'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:24:in `reload!'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:38:in `block in updater'
-	from /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/file_update_checker.rb:85:in `execute'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application/routes_reloader.rb:13:in `execute'
+Puma starting in single mode...
+* Puma version: 6.6.1 ("Return to Forever")
+* Ruby version: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x86_64-linux]
+*  Min threads: 5
+*  Max threads: 5
+*  Environment: test
+*          PID: 33
+* Listening on http://0.0.0.0:3000
+Use Ctrl-C to stop
+DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
+DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
+2026-12-21 08:24:21 +0000 Rack app ("GET /health" - (127.0.0.1)): #<SyntaxError:"/app/app/helpers/application_helper.rb:182: syntax error, unexpected string literal, expecting `do' or '{' or '('\n      link_to \"Share on Facebook\", facebook_...\n              ^\n/app/app/helpers/application_helper.rb:185: syntax error, unexpected `end'">
 --- puma: últimas 20 linhas ---
-	from /usr/local/bundle/gems/rackup-2.3.1/lib/rackup/server.rb:326:in `block in start'
-	from /usr/local/bundle/gems/rackup-2.3.1/lib/rackup/server.rb:382:in `handle_profiling'
-	from /usr/local/bundle/gems/rackup-2.3.1/lib/rackup/server.rb:325:in `start'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/server/server_command.rb:38:in `start'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/server/server_command.rb:145:in `block in perform'
-	from <internal:kernel>:90:in `tap'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/server/server_command.rb:136:in `perform'
-	from /usr/local/bundle/gems/thor-1.5.0/lib/thor/command.rb:28:in `run'
-	from /usr/local/bundle/gems/thor-1.5.0/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/command/base.rb:178:in `invoke_command'
-	from /usr/local/bundle/gems/thor-1.5.0/lib/thor.rb:538:in `dispatch'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/command/base.rb:73:in `perform'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:71:in `block in invoke'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:149:in `with_argv'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:69:in `invoke'
-	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/commands.rb:18:in `<main>'
-	from /usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `require'
-	from /usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `block (2 levels) in replace_require'
-	from /usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
-	from bin/rails:4:in `<main>'
+=> Booting Puma
+=> Rails 7.1.6 application starting in test 
+=> Run `bin/rails server --help` for more startup options
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
+Puma starting in single mode...
+* Puma version: 6.6.1 ("Return to Forever")
+* Ruby version: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x86_64-linux]
+*  Min threads: 5
+*  Max threads: 5
+*  Environment: test
+*          PID: 33
+* Listening on http://0.0.0.0:3000
+Use Ctrl-C to stop
+DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
+DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
+2026-12-21 08:24:21 +0000 Rack app ("GET /health" - (127.0.0.1)): #<SyntaxError:"/app/app/helpers/application_helper.rb:182: syntax error, unexpected string literal, expecting `do' or '{' or '('\n      link_to \"Share on Facebook\", facebook_...\n              ^\n/app/app/helpers/application_helper.rb:185: syntax error, unexpected `end'">
 ```
-- RSpec (spec/): exit 1 — 0 examples, 0 failures, 11 errors occurred outside of examples
+- RSpec (spec/): exit 1 — resumo não encontrado no log
 
 RSpec — trecho decisivo (anúncio da exceção):
 ```
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <top (required)> at /app/config/environment.rb:5)
 
-An error occurred while loading ./spec/controllers/wines_controller_spec.rb.
-Failure/Error:
-  devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :validatable
+While loading ./spec/controllers/wines_controller_spec.rb a `raise SyntaxError` occurred, RSpec will now quit.
+Failure/Error: require 'rspec/rails'
 
-NoMethodError:
-  undefined method `devise' for class User
-# /usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/dynamic_matchers.rb:22:in `method_missing'
-# ./app/models/user.rb:2:in `<class:User>'
-# ./app/models/user.rb:1:in `<main>'
+SyntaxError:
+  --> /app/app/helpers/application_helper.rb
+  unexpected string literal, expecting end-of-inputunexpected ',', expecting end-of-inputunexpected ',', ignoring itexpected an expression after `,`unexpected write targetunexpected label, expecting end-of-inputunexpected label, ignoring it
+      1  module ApplicationHelper
+  [0m  176    def share_buttons(title, url)
+  [0m  180      content_tag :div, class: "share-buttons" do
+  [0m> 181  [1;3m      link_to "Share on Twitter", twitter_url, target: "_blank", class: "btn btn-sm btn-info" +
+  [0m> 182  [1;3m      link_to "Share on Facebook", facebook_url, target: "_blank", class: "btn btn-sm btn-primary"
+  [0m  183      end
+  [0m  184    end
+  [0m  185  end
+  [0m
+  [1m/app/app/helpers/application_helper.rb:182: syntax error, unexpected string literal, expecting `do' or '{' or '(' ([1;4mSyntaxError[m[1m)[m
+  [1m      link_to "Share on Facebook", facebook_...[m
+  [1m              ^[m
+  [1m/app/app/helpers/application_helper.rb:185: syntax error, unexpected `end'[m
 # /usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
 # /usr/local/bundle/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:26:in `require'
 # /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/inflector/methods.rb:290:in `const_get'
 # /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/inflector/methods.rb:290:in `constantize'
 # /usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/core_ext/string/inflections.rb:74:in `constantize'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:327:in `get'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:83:in `to'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:78:in `modules'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:95:in `routes'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:162:in `default_used_route'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/mapping.rb:72:in `initialize'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:361:in `new'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:361:in `add_mapping'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:243:in `block in devise_for'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:242:in `each'
-# /usr/local/bundle/gems/devise-4.9.4/lib/devise/rails/routes.rb:242:in `devise_for'
-# ./config/routes.rb:2:in `block in <main>'
-# /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:448:in `instance_exec'
-# /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:448:in `eval_block'
-# /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/routing/route_set.rb:430:in `draw'
-# ./config/routes.rb:1:in `<main>'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/abstract_controller/helpers.rb:57:in `block in modules_for_helpers'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/abstract_controller/helpers.rb:50:in `map!'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/abstract_controller/helpers.rb:50:in `modules_for_helpers'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/helpers.rb:106:in `modules_for_helpers'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/abstract_controller/helpers.rb:212:in `helper'
+# /usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/railties/helpers.rb:19:in `inherited'
+# /usr/local/bundle/gems/actionview-7.1.6/lib/action_view/test_case.rb:16:in `<class:TestCase>'
+# /usr/local/bundle/gems/actionview-7.1.6/lib/action_view/test_case.rb:15:in `<module:ActionView>'
 ```
 
 Últimas linhas do RSpec:
 ```
+        bin/rails db:migrate
 
-An error occurred while loading ./spec/policies/wine_policy_spec.rb.
-Failure/Error: require File.expand_path('../config/environment', __dir__)
+You have 1 pending migration:
 
-FrozenError:
-  can't modify frozen Array: ["/app/lib", "/app/app/policies", "/app/app/channels", "/app/app/controllers", "/app/app/helpers", "/app/app/jobs", "/app/app/mailers", "/app/app/models", "/usr/local/bundle/gems/devise-4.9.4/app/controllers", "/usr/local/bundle/gems/devise-4.9.4/app/helpers", "/usr/local/bundle/gems/devise-4.9.4/app/mailers", "/usr/local/bundle/gems/actionmailbox-7.1.6/app/controllers", "/usr/local/bundle/gems/actionmailbox-7.1.6/app/jobs", "/usr/local/bundle/gems/actionmailbox-7.1.6/app/models", "/usr/local/bundle/gems/activestorage-7.1.6/app/controllers", "/usr/local/bundle/gems/activestorage-7.1.6/app/controllers/concerns", "/usr/local/bundle/gems/activestorage-7.1.6/app/jobs", "/usr/local/bundle/gems/activestorage-7.1.6/app/models"]
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:580:in `unshift'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:580:in `block in <class:Engine>'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:32:in `instance_exec'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:32:in `run'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:61:in `block in run_initializers'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:50:in `each'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:50:in `tsort_each_child'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:50:in `each'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:50:in `tsort_each_child'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:60:in `run_initializers'
-# /usr/local/bundle/gems/railties-7.1.6/lib/rails/application.rb:426:in `initialize!'
-# ./config/environment.rb:5:in `<main>'
+db/migrate/20240101000006_create_wine_routes.rb
+
+While loading ./spec/jobs/generate_recommendations_job_spec.rb an `exit` / `raise SystemExit` occurred, RSpec will now quit.
+Failure/Error: exit 1
+
+SystemExit:
+  exit
+# ./spec/rails_helper.rb:12:in `exit'
+# ./spec/rails_helper.rb:12:in `rescue in <main>'
+# ./spec/rails_helper.rb:8:in `<main>'
 # /usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
 # /usr/local/bundle/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:34:in `require'
-# ./spec/rails_helper.rb:3:in `<main>'
-# /usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
-# /usr/local/bundle/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:34:in `require'
-# ./spec/policies/wine_policy_spec.rb:1:in `<main>'
-No examples found.
-
-
-Finished in 0.00012 seconds (files took 0.95747 seconds to load)
-0 examples, 0 failures, 11 errors occurred outside of examples
-
+# ./spec/jobs/generate_recommendations_job_spec.rb:1:in `<main>'
+# ------------------
+# --- Caused by: ---
+# ActiveRecord::PendingMigrationError:
+#   
+#   
+#   Migrations are pending. To resolve this issue, run:
+#   
+#           bin/rails db:migrate
+#   
+#   You have 1 pending migration:
+#   
+#   db/migrate/20240101000006_create_wine_routes.rb
+#   /usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/migration.rb:755:in `check_pending_migrations'
 ```
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=000, RSpec exit=1 (0 examples, 0 failures, 11 errors occurred outside of examples). Diagnóstico nos logs acima.**
+**Veredito: NÃO PROVADO nesta execução — HTTP=500, RSpec exit=1 (resumo não encontrado no log). Diagnóstico nos logs acima.**
