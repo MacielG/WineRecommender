@@ -1,0 +1,52 @@
+name: Prova WineRecommender
+
+# Prova de função do WineRecommender num runner com Docker (esta VM não tem
+# /dev/fuse, então nenhum contêiner roda nela). Dispara manualmente
+# (workflow_dispatch) ou quando a harness muda na branch prova-wine.
+# O resultado é gravado de volta em prova/resultado.md nesta branch;
+# prova/resultado.md NÃO está nos paths abaixo, então o commit do resultado
+# não redispara o workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [prova-wine]
+    paths:
+      - '.github/workflows/prova-wine.yml'
+      - 'Dockerfile.prova'
+      - 'docker-compose.prova.yml'
+      - 'prova/run-prova.sh'
+
+permissions:
+  contents: write
+
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout (branch prova-wine)
+        uses: actions/checkout@v4
+
+      - name: Rodar a prova (build do app, harness, boot/HTTP, RSpec)
+        run: bash prova/run-prova.sh
+
+      - name: Publicar logs como artefato
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-logs
+          path: prova/logs/
+          if-no-files-found: ignore
+
+      - name: Gravar o resultado de volta na branch prova-wine
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add prova/resultado.md
+          if git diff --cached --quiet; then
+            echo "prova/resultado.md sem mudanças — nada a gravar."
+          else
+            git commit -m "prova: resultado da execução ${{ github.run_id }} [skip ci]"
+            git push origin HEAD:prova-wine
+          fi
