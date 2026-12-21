@@ -10,9 +10,16 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :name, presence: true
 
-  store :preferences, accessors: [
-    :grape_types, :regions, :max_price, :min_rating, :flavor_profile
-  ]
+  # `preferences` is a native jsonb column: it already reads and writes a
+  # Hash (string keys), so the serialized `store` declaration is gone. The
+  # accessors below keep the names it provided, as methods over the
+  # column's native Hash.
+  %i[grape_types regions max_price min_rating flavor_profile].each do |key|
+    define_method(key) { preferences&.[](key.to_s) }
+    define_method(:"#{key}=") do |value|
+      self.preferences = (preferences || {}).merge(key.to_s => value)
+    end
+  end
 
   after_initialize :init_preferences
 
