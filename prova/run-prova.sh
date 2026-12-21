@@ -154,6 +154,24 @@
 # Gemfile E Gemfile.lock antes do install (build determinístico,
 # fixado no lock versionado — a mesma forma do Dockerfile do app).
 # Esta Run #19 re-mede o lote 2 F+G que a #18 não mediu.
+# Run #20 (21/12/2026): LOTE 3 AMPLIADO (decisão dele) — o app vira o
+# que os specs pressupõem, não o contrário. (1) Superfície pública de
+# escrita real: config/routes.rb perde o only: [:index, :show] de wines
+# e vira resources :wines completo — as ações new/create/edit/update/
+# destroy que o WinesController público já implementa ficam alcançáveis.
+# (2) A declaração morta do namespace admin (resources :wines sem
+# controller nenhum no código — a listagem de app/controllers não tem
+# diretório admin/) é APAGADA das rotas; o bloco só declarava wines
+# (condição de parada conferida antes). (3) N1 resolvido: a WinePolicy
+# chama user.admin? em update?/destroy? e o User não tinha o método nem
+# a coluna (schema conferido: users sem admin/role) — a migration
+# 20240101000007 adiciona a coluna admin (boolean, default false, null
+# false) e o admin? nasce do atributo. Nenhum spec foi alterado: os 7
+# exemplos D (GET #new ×3, POST #create ×4) e os 2 do N1 executam contra
+# o app real. Commit 93d49f8a na master, espelhado nesta branch. Com o
+# prepare verde, o schema.rb regenerado (versão 2024_01_01_000007) é
+# capturado pela harness no passo do schema. Este toque é só o gatilho
+# do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
