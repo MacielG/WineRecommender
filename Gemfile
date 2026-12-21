@@ -13,6 +13,9 @@ gem "stimulus-rails"
 gem "jbuilder"
 gem "redis", "~> 5.0"
 
+# Reduces boot times through caching; required in config/boot.rb
+gem "bootsnap", require: false
+
 # Authentication
 gem "devise", "~> 4.9"
 gem "devise-i18n"
