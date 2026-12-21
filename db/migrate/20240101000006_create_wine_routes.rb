@@ -11,7 +11,6 @@ class CreateWineRoutes < ActiveRecord::Migration[7.1]
       t.datetime :created_at, null: false
       t.datetime :updated_at, null: false
 
-      t.index :user_id
       t.index :created_at
     end
   end
