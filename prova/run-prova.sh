@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Prova do WineRecommender — executada no GitHub Actions (branch prova-wine).
+#
+# O que ela faz, sem alterar nenhum arquivo do app:
+#   1. Tenta o build da stack do app como commitada (docker compose build).
+#   2. Sobe a harness (infra do compose do app + serviço "prova", cuja imagem
+#      inclui o grupo test — ver Dockerfile.prova).
+#   3. Dentro do serviço prova: db:prepare, boot do servidor + GET /health,
+#      e a suíte RSpec de spec/.
+# Escreve o resumo em prova/resultado.md (o workflow grava de volta na branch)
+# e os logs completos em prova/logs/ (o workflow sobe como artefato).
+# Este script sempre sai com exit 0: o veredito vai no resultado.md.
+set -u
+cd "$(dirname "$0")/.."
+mkdir -p prova/logs
+RES=prova/resultado.md
+COMPOSE_PROVA="docker compose -f docker-compose.yml -f docker-compose.prova.yml"
+RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-MacielG/WineRecommender}/actions/runs/${GITHUB_RUN_ID:-local}"
+
+{
+  echo "# Prova WineRecommender — resultado"
+  echo
+  echo "- Data (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+  echo "- Execução: $RUN_URL"
+  echo "- Branch: prova-wine"
+  echo
+} > "$RES"
+
+# --- 1. Build da stack do app, como commitada --------------------------------
+echo "== [1/3] docker compose build (stack do app) =="
+docker compose build > prova/logs/app-build.log 2>&1
+APP_BUILD_EXIT=$?
+echo "- Build da stack do app (\`docker compose build\`): exit $APP_BUILD_EXIT" >> "$RES"
+if [ "$APP_BUILD_EXIT" -ne 0 ]; then
+  { echo; echo "Últimas linhas do build do app:"; echo '```'; tail -n 15 prova/logs/app-build.log; echo '```'; } >> "$RES"
+fi
+
+# --- 2. Harness: infra do app + serviço prova --------------------------------
+echo "== [2/3] harness: up (postgres, redis, prova) =="
+$COMPOSE_PROVA up -d --build prova > prova/logs/harness-up.log 2>&1
+UP_EXIT=$?
+echo "- Subida da harness (compose do app + compose.prova): exit $UP_EXIT" >> "$RES"
+if [ "$UP_EXIT" -ne 0 ]; then
+  { echo; echo "Últimas linhas da subida da harness:"; echo '```'; tail -n 25 prova/logs/harness-up.log; echo '```'; } >> "$RES"
+  echo >> "$RES"
+  echo "**Veredito: NÃO PROVADO — a harness não subiu; boot/HTTP/RSpec não executados.**" >> "$RES"
+  exit 0
+fi
+
+# --- 3a. Banco de teste -------------------------------------------------------
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails db:prepare' > prova/logs/db-prepare.log 2>&1
+DB_EXIT=$?
+echo "- \`rails db:prepare\` (RAILS_ENV=test): exit $DB_EXIT" >> "$RES"
+if [ "$DB_EXIT" -ne 0 ]; then
+  { echo; echo "Últimas linhas do db:prepare:"; echo '```'; tail -n 15 prova/logs/db-prepare.log; echo '```'; } >> "$RES"
+fi
+
+# --- 3b. Boot + HTTP ----------------------------------------------------------
+$COMPOSE_PROVA exec -T prova bash -c '
+  (bundle exec rails server -p 3000 -b 0.0.0.0 > /tmp/puma.log 2>&1 &)
+  code=000
+  for i in $(seq 1 40); do
+    code=$(curl -s -o /tmp/health.body -w "%{http_code}" http://localhost:3000/health || echo 000)
+    [ "$code" != "000" ] && break
+    sleep 2
+  done
+  echo "HTTP_STATUS=$code"
+  echo "--- corpo da resposta /health ---"
+  head -c 400 /tmp/health.body 2>/dev/null; echo
+  echo "--- últimas linhas do puma ---"
+  tail -n 8 /tmp/puma.log
+  pkill -f "rails server" || true
+  pkill -f puma || true
+' > prova/logs/http.log 2>&1
+HTTP_STATUS=$(grep -o 'HTTP_STATUS=[0-9]*' prova/logs/http.log | tail -1 | cut -d= -f2)
+HTTP_STATUS=${HTTP_STATUS:-sem-resposta}
+echo "- Boot do servidor + GET /health: HTTP $HTTP_STATUS" >> "$RES"
+{ echo; echo "Log do boot/HTTP:"; echo '```'; cat prova/logs/http.log; echo '```'; } >> "$RES"
+
+# --- 3c. RSpec ----------------------------------------------------------------
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rspec --format progress' > prova/logs/rspec.log 2>&1
+RSPEC_EXIT=$?
+RSPEC_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/rspec.log | tail -1)
+RSPEC_SUMMARY=${RSPEC_SUMMARY:-resumo não encontrado no log}
+echo "- RSpec (spec/): exit $RSPEC_EXIT — $RSPEC_SUMMARY" >> "$RES"
+{ echo; echo "Últimas linhas do RSpec:"; echo '```'; tail -n 20 prova/logs/rspec.log; echo '```'; } >> "$RES"
+
+# --- Veredito -----------------------------------------------------------------
+echo >> "$RES"
+if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ]; then
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health e RSpec verde ($RSPEC_SUMMARY).**" >> "$RES"
+else
+  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY). Diagnóstico nos logs acima.**" >> "$RES"
+fi
+
+$COMPOSE_PROVA down -v > /dev/null 2>&1 || true
+exit 0
