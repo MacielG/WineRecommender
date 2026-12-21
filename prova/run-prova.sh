@@ -81,6 +81,13 @@
 # correção restaura a seção ORM canônica do template 4.9.4 no initializer
 # (commit na master, espelhado nesta branch). Este toque é só o gatilho do
 # workflow.
+# Run #14 (21/12/2026): correções nomeadas dos defeitos nº 13 e nº 14,
+# medidos na Run #13 — sai o t.index :user_id redundante da migration
+# 20240101000006 (o t.references :user já cria o índice; o t.index
+# :created_at fica) e o share_buttons do application_helper passa a somar
+# os dois link_to como expressões (a string de classe do primeiro fecha
+# antes do +, que concatena os links, não a string). Commit na master,
+# espelhado nesta branch. Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

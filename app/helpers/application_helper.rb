@@ -178,8 +178,8 @@ module ApplicationHelper
     facebook_url = "https://www.facebook.com/sharer/sharer.php?u=#{CGI.escape(url)}"
     
     content_tag :div, class: "share-buttons" do
-      link_to "Share on Twitter", twitter_url, target: "_blank", class: "btn btn-sm btn-info" +
-      link_to "Share on Facebook", facebook_url, target: "_blank", class: "btn btn-sm btn-primary"
+      link_to("Share on Twitter", twitter_url, target: "_blank", class: "btn btn-sm btn-info") +
+        link_to("Share on Facebook", facebook_url, target: "_blank", class: "btn btn-sm btn-primary")
     end
   end
 end
