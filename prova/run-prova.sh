@@ -13,6 +13,10 @@
 # (config/environment.rb, bin/rails, bin/rake, bin/setup; commit 4788a63c na
 # master, espelhado nesta branch). Este toque no script é só o gatilho do
 # workflow (paths) — nenhuma mudança de comportamento da harness.
+# Run #4 (21/12/2026): o Gemfile ganhou de volta o bootsnap
+# (gem "bootsnap", require: false; commit d46effa9 na master, espelhado
+# nesta branch) e o Gemfile.lock foi regenerado. Mesmo papel deste toque:
+# só o gatilho do workflow — nenhuma mudança de comportamento da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
