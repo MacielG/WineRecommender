@@ -466,6 +466,7 @@ DEPENDENCIES
   sassc-rails
   sidekiq (~> 7.1)
   sidekiq-scheduler
+  sprockets-rails
   stimulus-rails
   turbo-rails
   web-console
