@@ -19,7 +19,6 @@ Devise.setup do |config|
 
   config.sign_out_via = :delete
 
-  config.expire_auth_token_on_change = true
   config.last_attempt_warning = false
   config.maximum_attempts = 20
   config.lockout_strategy = :failed_attempts
