@@ -17,6 +17,10 @@
 # (gem "bootsnap", require: false; commit d46effa9 na master, espelhado
 # nesta branch) e o Gemfile.lock foi regenerado. Mesmo papel deste toque:
 # só o gatilho do workflow — nenhuma mudança de comportamento da harness.
+# Run #5 (21/12/2026): o app ganhou o Rakefile padrão do Rails 7.1 e a
+# declaração do narray foi corrigida para gem "numo-narray", "~> 0.9"
+# (commit 68d6a57f na master, espelhado nesta branch), com o Gemfile.lock
+# regenerado. Mesmo papel deste toque: só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

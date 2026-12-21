@@ -27,7 +27,7 @@ gem "pundit", "~> 2.3"
 gem "httparty", "~> 0.21"
 
 # Recommendation Engine
-gem "narray", "~> 0.6", require: "numo/narray"
+gem "numo-narray", "~> 0.9", require: "numo/narray"
 
 # Charts
 gem "chartkick"
