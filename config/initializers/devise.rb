@@ -3,6 +3,11 @@
 
 Devise.setup do |config|
   config.mailer_sender = ENV.fetch("MAILER_FROM", "noreply@wine-recommender.com")
+  # ==> ORM configuration
+  # Load and configure the ORM. Supports :active_record (default) and
+  # :mongoid (bson_ext recommended) by default. Other ORMs may be
+  # available as additional gems.
+  require 'devise/orm/active_record'
   
   config.authentication_keys = [ :email ]
   config.confirmation_keys = [ :email ]
