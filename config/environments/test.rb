@@ -66,7 +66,6 @@ Rails.application.configure do
   # config.i18n.raise_on_missing_translations = true
 
   # Annotate rendered view with file and line number.
-  config.view_component.show_previews = false
 
   # Use SQL for query cache to avoid side effects.
   config.active_record.query_cache_enabled = false
