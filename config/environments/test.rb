@@ -67,8 +67,6 @@ Rails.application.configure do
 
   # Annotate rendered view with file and line number.
 
-  # Use SQL for query cache to avoid side effects.
-  config.active_record.query_cache_enabled = false
 
   # Sidekiq configuration for tests
   config.active_job.queue_adapter = :sidekiq
