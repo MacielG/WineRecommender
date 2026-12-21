@@ -110,6 +110,24 @@
 # só parte das falhas pôde ser nomeada a partir das caudas do
 # resultado.md. Com o JSON versionado, o mapa causa → exemplos →
 # arquivos sai do inventário inteiro, não da amostra da cauda.
+# Run #17 (21/12/2026): LOTE 1 do mapa da Run #16 (autorização dele) —
+# causas A + E + C, que cobrem 75 dos 83 exemplos vermelhos. (A) Causa A
+# (58, defeito de app): app/models/user.rb perde a declaração
+# store :preferences (serialização feita pra coluna string) sobre a
+# coluna jsonb users.preferences — todo User.new morria no
+# init_preferences com TypeError (Hash em coluna serializada como
+# String); o preferences vira jsonb nativo (lê/escreve o Hash direto) e
+# os cinco acessores que o store fornecia viram métodos sobre o Hash da
+# coluna, com chaves string. (E) Causa E (14, dependência faltante): os
+# matchers do shoulda-matchers (validate_presence_of, belong_to, …) não
+# existiam no bundle — a gem entra no grupo :test do Gemfile e o
+# spec/rails_helper.rb ganha o bloco canônico Shoulda::Matchers.configure
+# (integrate rspec + rails). (C) Causa C (3, dependência faltante): a
+# gem rails-controller-testing entra no grupo :test (o assigns dos specs
+# de controller foi extraído do core pro gem na era Rails 5+; a própria
+# mensagem de erro a nomeia). Gemfile.lock regenerado (170 specs; só as
+# duas gems novas entram). Commit 47c1b07d na master, espelhado nesta
+# branch. Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
