@@ -96,6 +96,20 @@
 # require "pundit/rspec" logo após o require 'rspec/rails' (commit
 # 9f52e59b na master, espelhado nesta branch). Este toque é só o gatilho
 # do workflow.
+# Run #16 (21/12/2026): RUN DE MAPEAMENTO — decisão dele de mapear as 83
+# falhas da Run #15 por causa ANTES de corrigir qualquer grupo. NENHUMA
+# correção de app, spec ou Gemfile nesta rodada: a única mudança é esta
+# harness, que ganha o passo 3c-bis — o RSpec roda uma segunda vez com
+# --format json --out e o inventário completo (um objeto por exemplo, com
+# status, full_description e exception{class,message,backtrace}) é
+# gravado em prova/rspec-falhas.json dentro do contêiner, copiado pro
+# checkout e commitado nesta branch pelo próprio script (mesmo mecanismo
+# do schema.rb do passo 3a-bis; o caminho não está nos paths do workflow
+# e o commit vai com [skip ci], sem redisparo). Motivo: o artefato
+# prova-logs do Actions não é baixável pelo conector — nas Runs #5 e #15
+# só parte das falhas pôde ser nomeada a partir das caudas do
+# resultado.md. Com o JSON versionado, o mapa causa → exemplos →
+# arquivos sai do inventário inteiro, não da amostra da cauda.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -238,6 +252,35 @@ if [ "$RSPEC_EXIT" -ne 0 ]; then
   trecho_excecao prova/logs/rspec.log "RSpec"
 fi
 { echo; echo "Últimas linhas do RSpec:"; echo '```'; tail -n 30 prova/logs/rspec.log; echo '```'; } >> "$RES"
+
+# --- 3c-bis. Mapa completo das falhas do RSpec em JSON (Run #16) -------------
+# Segunda execução do RSpec, idêntica à do passo 3c exceto pelo formato: o
+# --format json --out grava um objeto por exemplo (arquivo, descrição
+# completa, status e, nas falhas, exception.class/message/backtrace) em
+# /tmp/rspec-falhas.json dentro do contêiner. É inventário puro — nenhuma
+# correção é aplicada nesta run. O arquivo é copiado pro checkout e
+# commitado NESTA branch pelo próprio script (mesmo mecanismo do schema.rb,
+# passo 3a-bis): o passo final do workflow só grava o resultado.md, e o
+# artefato de logs do Actions não é baixável pelo conector.
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rspec --format progress --format json --out /tmp/rspec-falhas.json' > prova/logs/rspec-json.log 2>&1
+RSPEC_JSON_EXIT=$?
+RSPEC_JSON_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/rspec-json.log | tail -1)
+RSPEC_JSON_SUMMARY=${RSPEC_JSON_SUMMARY:-resumo não encontrado no log da execução JSON}
+if $COMPOSE_PROVA cp prova:/tmp/rspec-falhas.json prova/rspec-falhas.json > prova/logs/rspec-json-cp.log 2>&1 && [ -s prova/rspec-falhas.json ]; then
+  echo "- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit $RSPEC_JSON_EXIT — $RSPEC_JSON_SUMMARY — \`prova/rspec-falhas.json\` gravado ($(wc -c < prova/rspec-falhas.json) bytes)." >> "$RES"
+  git config user.name "github-actions[bot]"
+  git config user.email "github-actions[bot]@users.noreply.github.com"
+  git add prova/rspec-falhas.json
+  if git diff --cached --quiet; then
+    echo "- \`prova/rspec-falhas.json\` idêntico ao já versionado nesta branch — nada a commitar." >> "$RES"
+  elif git commit -m "prova: mapa completo das falhas do RSpec em JSON (execução ${GITHUB_RUN_ID:-local}) [skip ci]" > prova/logs/rspec-json-commit.log 2>&1 && git push origin HEAD:prova-wine > prova/logs/rspec-json-push.log 2>&1; then
+    echo "- \`prova/rspec-falhas.json\` commitado e enviado à branch prova-wine pela harness." >> "$RES"
+  else
+    echo "- \`prova/rspec-falhas.json\` gerado e copiado, mas o commit/push a partir do script falhou — ver artefato de logs (rspec-json-commit.log/rspec-json-push.log)." >> "$RES"
+  fi
+else
+  echo "- Mapa de falhas do RSpec: a geração/cópia do JSON falhou (execução JSON exit $RSPEC_JSON_EXIT) — ver artefato de logs (rspec-json.log/rspec-json-cp.log)." >> "$RES"
+fi
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
