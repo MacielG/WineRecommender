@@ -21,10 +21,9 @@ Devise.setup do |config|
 
   config.last_attempt_warning = false
   config.maximum_attempts = 20
-  config.lockout_strategy = :failed_attempts
+  config.lock_strategy = :failed_attempts
   config.unlock_strategy = :time
   config.unlock_in = 1.hour
-  config.failed_attempts = 20
 
   config.timeout_in = 2.weeks
 

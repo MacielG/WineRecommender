@@ -47,6 +47,16 @@
 # defeito nº 9 medido na Run #9; commit aa4bf040 na master, espelhado nesta
 # branch). Este toque é só o gatilho do workflow — nenhuma mudança de
 # comportamento da harness.
+# Run #11 (21/12/2026): auditoria do devise.rb INTEIRO contra a fonte primária
+# do Devise 4.9.4 (template do gerador + mattr_accessor de lib/devise.rb +
+# Devise::Models.config dos módulos), por ordem dele de estudar a documentação
+# e aplicar a escolha mais robusta em vez de corrigir linha a linha: a linha
+# lockout_strategy virou lock_strategy (setter real, valor :failed_attempts
+# válido) e a linha config.failed_attempts foi REMOVIDA (não é opção do
+# Devise — é atributo/coluna do model Lockable; o limiar é maximum_attempts,
+# que o arquivo já define). Todas as demais linhas conferem com um setter real
+# da 4.9.4 e ficaram intocadas. Commit 12f9f321 na master, espelhado nesta
+# branch. Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
