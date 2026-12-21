@@ -142,6 +142,18 @@
 # parada disparou — o namespace admin declarado nas rotas não tem
 # controller nenhum no código — e o D se juntou à decisão ampliada da
 # superfície de escrita (Lote 3). Este toque é só o gatilho do workflow.
+# Run #19 (21/12/2026): a Run #18 foi INVALIDADA por defeito de build
+# DESTA harness (não do app): o Dockerfile.prova copiava só o Gemfile
+# antes do bundle install — sem o lock no contexto, o install resolvia
+# as versões FRESCAS do dia e o COPY . . seguinte sobrescrevia o
+# Gemfile.lock da imagem pelo lock versionado; no runtime, o bundle exec
+# materializava contra o lock e não achava as versões fixadas dele
+# (Bundler::GemNotFound: debug-1.13.2, aws-partitions-1.1324.0,
+# rexml-3.5.0 — os três passos morreram nisso, sem tocar no app).
+# Correção de harness, uma linha: o Dockerfile.prova passa a copiar
+# Gemfile E Gemfile.lock antes do install (build determinístico,
+# fixado no lock versionado — a mesma forma do Dockerfile do app).
+# Esta Run #19 re-mede o lote 2 F+G que a #18 não mediu.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
