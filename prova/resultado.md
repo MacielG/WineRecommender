@@ -1,22 +1,22 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-21 08:32:58
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50761044003
+- Data (UTC): 2026-12-21 08:44:44
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50762879886
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
 - Subida da harness (compose do app + compose.prova): exit 0
 - `rails db:prepare` (RAILS_ENV=test): exit 0
 - `db/schema.rb` gerado pelo db:prepare verde e copiado do contêiner (5246 bytes).
-- `db/schema.rb` commitado e enviado à branch prova-wine pela harness.
+- `db/schema.rb` idêntico ao já versionado nesta branch — nada a commitar.
 - Boot do servidor + GET /health: HTTP 200
 
 Log do boot/HTTP:
 ```
-time="2026-12-21T08:37:48Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-21T08:48:26Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-21T08:37:50.280Z"}
+{"status":"ok","timestamp":"2026-12-21T08:48:28.385Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -48,77 +48,77 @@ Puma starting in single mode...
 * Listening on http://0.0.0.0:3000
 Use Ctrl-C to stop
 ```
-- RSpec (spec/): exit 1 — 0 examples, 0 failures, 2 errors occurred outside of examples
+- RSpec (spec/): exit 1 — 91 examples, 83 failures
 
 RSpec — trecho decisivo (anúncio da exceção):
 ```
-deprecation warnings into errors, giving you the full backtrace.
 
-An error occurred while loading ./spec/policies/recommendation_policy_spec.rb.
-Failure/Error:
-      permissions :index? do
-        it 'allows authenticated users to view recommendations' do
-          expect(subject).to permit(user, Recommendation)
-        end
-  
-        it 'denies unauthenticated users' do
-          expect(subject).not_to permit(nil, Recommendation)
-        end
-      end
+  1) WinesController GET #index assigns wines to @wines
+     Failure/Error: expect(assigns(:wines)).not_to be_nil
 
-NoMethodError:
-  undefined method `permissions' for class RSpec::ExampleGroups::RecommendationPolicy::Permissions
-# ./spec/policies/recommendation_policy_spec.rb:13:in `block (2 levels) in <main>'
-# ./spec/policies/recommendation_policy_spec.rb:12:in `block in <main>'
-# ./spec/policies/recommendation_policy_spec.rb:3:in `<main>'
+     NoMethodError:
+       assigns has been extracted to a gem. To continue using it,
+               add `gem 'rails-controller-testing'` to your Gemfile.
+     # ./spec/controllers/wines_controller_spec.rb:16:in `block (3 levels) in <top (required)>'
 
-An error occurred while loading ./spec/policies/wine_policy_spec.rb.
-Failure/Error:
-  permissions :show? do
-    it 'allows anyone to view wines' do
-      expect(subject).to permit(user, wine)
-      expect(subject).to permit(other_user, wine)
-      expect(subject).to permit(nil, wine)
-    end
-  end
+  2) WinesController GET #index filters wines by grape_type
+     Failure/Error: expect(assigns(:wines).all? { |w| w.grape_type == grape }).to be_truthy
 
-NoMethodError:
-  undefined method `permissions' for class RSpec::ExampleGroups::WinePolicy::Permissions
-# ./spec/policies/wine_policy_spec.rb:13:in `block (2 levels) in <main>'
+     NoMethodError:
+       assigns has been extracted to a gem. To continue using it,
+               add `gem 'rails-controller-testing'` to your Gemfile.
+     # ./spec/controllers/wines_controller_spec.rb:25:in `block (3 levels) in <top (required)>'
+
+  3) WinesController GET #show assigns wine to @wine
+     Failure/Error: expect(assigns(:wine)).to eq(wine)
+
+     NoMethodError:
+       assigns has been extracted to a gem. To continue using it,
+               add `gem 'rails-controller-testing'` to your Gemfile.
+     # ./spec/controllers/wines_controller_spec.rb:37:in `block (3 levels) in <top (required)>'
+
+  4) WinesController GET #new requires user to be signed in
+     Failure/Error: get :new
+
+     ActionController::UrlGenerationError:
+       No route matches {:action=>"new", :controller=>"wines"}
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:35:in `block in process'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `catch'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `_catch_warden'
 ```
 
 Últimas linhas do RSpec:
 ```
-      end
-
-NoMethodError:
-  undefined method `permissions' for class RSpec::ExampleGroups::RecommendationPolicy::Permissions
-# ./spec/policies/recommendation_policy_spec.rb:13:in `block (2 levels) in <main>'
-# ./spec/policies/recommendation_policy_spec.rb:12:in `block in <main>'
-# ./spec/policies/recommendation_policy_spec.rb:3:in `<main>'
-
-An error occurred while loading ./spec/policies/wine_policy_spec.rb.
-Failure/Error:
-  permissions :show? do
-    it 'allows anyone to view wines' do
-      expect(subject).to permit(user, wine)
-      expect(subject).to permit(other_user, wine)
-      expect(subject).to permit(nil, wine)
-    end
-  end
-
-NoMethodError:
-  undefined method `permissions' for class RSpec::ExampleGroups::WinePolicy::Permissions
-# ./spec/policies/wine_policy_spec.rb:13:in `block (2 levels) in <main>'
-# ./spec/policies/wine_policy_spec.rb:12:in `block in <main>'
-# ./spec/policies/wine_policy_spec.rb:3:in `<main>'
-
-
-1 deprecation warning total
-
-Finished in 0.0001 seconds (files took 1.48 seconds to load)
-0 examples, 0 failures, 2 errors occurred outside of examples
+rspec ./spec/models/user_spec.rb:12 # User associations 
+rspec ./spec/models/user_spec.rb:13 # User associations 
+rspec ./spec/models/user_spec.rb:14 # User associations 
+rspec ./spec/models/user_spec.rb:18 # User#init_preferences initializes preferences with default values
+rspec ./spec/models/user_spec.rb:47 # User#preferred_wines returns wines matching user preferences
+rspec ./spec/models/user_spec.rb:58 # User#average_wine_rating calculates average rating of user wines
+rspec ./spec/models/user_spec.rb:66 # User#average_wine_rating returns 0 for user with no wines
+rspec ./spec/models/wine_spec.rb:5 # Wine validations 
+rspec ./spec/models/wine_spec.rb:6 # Wine validations 
+rspec ./spec/models/wine_spec.rb:7 # Wine validations 
+rspec ./spec/models/wine_spec.rb:11 # Wine associations is expected to have many :recommendations
+rspec ./spec/models/wine_spec.rb:21 # Wine.by_price_range returns wines within price range
+rspec ./spec/models/wine_spec.rb:34 # Wine.by_grape_type returns wines by grape type
+rspec ./spec/models/wine_spec.rb:61 # Wine.search searches by name
+rspec ./spec/models/wine_spec.rb:67 # Wine.search searches by region
+rspec ./spec/policies/recommendation_policy_spec.rb:14 # RecommendationPolicy permissions index? allows authenticated users to view recommendations
+rspec ./spec/policies/recommendation_policy_spec.rb:24 # RecommendationPolicy permissions show? allows user to view own recommendations
+rspec ./spec/policies/recommendation_policy_spec.rb:28 # RecommendationPolicy permissions show? denies viewing other user recommendations
+rspec ./spec/policies/recommendation_policy_spec.rb:32 # RecommendationPolicy permissions show? denies unauthenticated users
+rspec ./spec/policies/recommendation_policy_spec.rb:38 # RecommendationPolicy permissions create? allows authenticated users to create recommendations
+rspec ./spec/policies/wine_policy_spec.rb:14 # WinePolicy permissions show? allows anyone to view wines
+rspec ./spec/policies/wine_policy_spec.rb:22 # WinePolicy permissions index? allows anyone to view wine list
+rspec ./spec/policies/wine_policy_spec.rb:29 # WinePolicy permissions create? allows authenticated users to create wines
+rspec ./spec/policies/wine_policy_spec.rb:39 # WinePolicy permissions update? allows wine owner to update
+rspec ./spec/policies/wine_policy_spec.rb:43 # WinePolicy permissions update? denies other users from updating
+rspec ./spec/policies/wine_policy_spec.rb:47 # WinePolicy permissions update? denies unauthenticated users
+rspec ./spec/policies/wine_policy_spec.rb:53 # WinePolicy permissions destroy? allows wine owner to delete
+rspec ./spec/policies/wine_policy_spec.rb:57 # WinePolicy permissions destroy? denies other users from deleting
+rspec ./spec/policies/wine_policy_spec.rb:61 # WinePolicy permissions destroy? denies unauthenticated users
 
 ```
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (0 examples, 0 failures, 2 errors occurred outside of examples). Diagnóstico nos logs acima.**
+**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 83 failures). Diagnóstico nos logs acima.**
