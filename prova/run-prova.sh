@@ -70,6 +70,17 @@
 # aplicação no on_load é sem guarda — NoMethodError; na 7.1 o query cache é
 # estado por conexão, sem config de ambiente). Commit na master, espelhado
 # nesta branch. Este toque é só o gatilho do workflow.
+# Run #13 (21/12/2026): diagnóstico do defeito nº 12 na fonte primária do
+# Devise 4.9.4 — o método devise chega aos models pelo hook
+# ActiveSupport.on_load(:active_record) { extend Devise::Models } de
+# lib/devise/orm/active_record.rb, e quem carrega esse arquivo é o
+# initializer do app (template do gerador, seção ORM configuration): o
+# config/initializers/devise.rb deste app é um placeholder escrito à mão e
+# NÃO tinha a linha require 'devise/orm/active_record' — o hook nunca era
+# registrado e o corpo de User chamava devise sem o método existir. A
+# correção restaura a seção ORM canônica do template 4.9.4 no initializer
+# (commit na master, espelhado nesta branch). Este toque é só o gatilho do
+# workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
