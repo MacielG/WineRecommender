@@ -1,0 +1,22 @@
+# HARNESS DE PROVA (branch prova-wine) — usado JUNTO do docker-compose.yml do app:
+#   docker compose -f docker-compose.yml -f docker-compose.prova.yml up -d --build prova
+# Reusa postgres/redis (e seus healthchecks) do compose do app e adiciona o
+# serviço "prova", que roda a imagem do Dockerfile.prova (com o grupo test).
+services:
+  prova:
+    build:
+      context: .
+      dockerfile: Dockerfile.prova
+    environment:
+      RAILS_ENV: test
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_URL: redis://redis:6379/1
+      DISABLE_SPRING: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sleep infinity
