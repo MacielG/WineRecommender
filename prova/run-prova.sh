@@ -60,7 +60,12 @@ $COMPOSE_PROVA exec -T prova bash -c '
   (bundle exec rails server -p 3000 -b 0.0.0.0 > /tmp/puma.log 2>&1 &)
   code=000
   for i in $(seq 1 40); do
-    code=$(curl -s -o /tmp/health.body -w "%{http_code}" http://localhost:3000/health || echo 000)
+    # Correção da Run #1: o "-w" já imprime 000 quando a conexão falha; o
+    # antigo "|| echo 000" somava outro 000, gerava "000000" e o laço quebrava
+    # na 1ª tentativa, sem dar a janela de 80 s ao servidor. Com "|| true" e o
+    # default abaixo, code fica "000" e o laço espera de verdade.
+    code=$(curl -s -o /tmp/health.body -w "%{http_code}" http://localhost:3000/health || true)
+    code=${code:-000}
     [ "$code" != "000" ] && break
     sleep 2
   done

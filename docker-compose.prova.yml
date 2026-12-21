@@ -19,4 +19,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      # Correção da Run #1: o .dockerignore do repo exclui spec/ e .rspec, e o
+      # COPY . . do Dockerfile.prova o respeita — a imagem nascia sem a suíte
+      # e o RSpec rodava "0 examples". Os mounts abaixo trazem a suíte real do
+      # checkout pra dentro do serviço, sem tocar em nenhum arquivo do app.
+      - ./spec:/app/spec:ro
+      - ./.rspec:/app/.rspec:ro
     command: sleep infinity
