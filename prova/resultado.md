@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-21 07:04:34
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50748066022
+- Data (UTC): 2026-12-21 07:15:31
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50749634045
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -10,14 +10,15 @@
 
 db:prepare — trecho decisivo (anúncio da exceção):
 ```
-time="2026-12-21T07:07:40Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-21T07:19:51Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
 bin/rails aborted!
-NoMethodError: undefined method `expire_auth_token_on_change=' for module Devise (NoMethodError)
+NoMethodError: undefined method `lockout_strategy=' for module Devise (NoMethodError)
 
-  config.expire_auth_token_on_change = true
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/app/config/initializers/devise.rb:22:in `block in <main>'
+  config.lockout_strategy = :failed_attempts
+        ^^^^^^^^^^^^^^^^^^^
+Did you mean?  lock_strategy=
+/app/config/initializers/devise.rb:24:in `block in <main>'
 /app/config/initializers/devise.rb:4:in `<main>'
 /app/config/environment.rb:5:in `<main>'
 Tasks: TOP => db:prepare => db:load_config => environment
@@ -26,14 +27,15 @@ Tasks: TOP => db:prepare => db:load_config => environment
 
 Últimas linhas do db:prepare:
 ```
-time="2026-12-21T07:07:40Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-21T07:19:51Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
 bin/rails aborted!
-NoMethodError: undefined method `expire_auth_token_on_change=' for module Devise (NoMethodError)
+NoMethodError: undefined method `lockout_strategy=' for module Devise (NoMethodError)
 
-  config.expire_auth_token_on_change = true
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/app/config/initializers/devise.rb:22:in `block in <main>'
+  config.lockout_strategy = :failed_attempts
+        ^^^^^^^^^^^^^^^^^^^
+Did you mean?  lock_strategy=
+/app/config/initializers/devise.rb:24:in `block in <main>'
 /app/config/initializers/devise.rb:4:in `<main>'
 /app/config/environment.rb:5:in `<main>'
 Tasks: TOP => db:prepare => db:load_config => environment
@@ -44,7 +46,7 @@ Tasks: TOP => db:prepare => db:load_config => environment
 
 Log do boot/HTTP:
 ```
-time="2026-12-21T07:07:42Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-21T07:19:54Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=000
 --- corpo da resposta /health ---
 
@@ -54,10 +56,11 @@ HTTP_STATUS=000
 => Run `bin/rails server --help` for more startup options
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:18)
 Exiting
-/app/config/initializers/devise.rb:22:in `block in <main>': undefined method `expire_auth_token_on_change=' for module Devise (NoMethodError)
+/app/config/initializers/devise.rb:24:in `block in <main>': undefined method `lockout_strategy=' for module Devise (NoMethodError)
 
-  config.expire_auth_token_on_change = true
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  config.lockout_strategy = :failed_attempts
+        ^^^^^^^^^^^^^^^^^^^
+Did you mean?  lock_strategy=
 	from /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:314:in `setup'
 	from /app/config/initializers/devise.rb:4:in `<main>'
 	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:690:in `load'
@@ -88,7 +91,6 @@ Exiting
 	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/initializable.rb:60:in `run_initializers'
 	from /usr/local/bundle/gems/railties-7.1.6/lib/rails/application.rb:426:in `initialize!'
 	from /app/config/environment.rb:5:in `<main>'
-	from config.ru:3:in `require_relative'
 --- puma: últimas 20 linhas ---
 	from /usr/local/bundle/gems/rackup-2.3.1/lib/rackup/server.rb:326:in `block in start'
 	from /usr/local/bundle/gems/rackup-2.3.1/lib/rackup/server.rb:382:in `handle_profiling'
@@ -121,8 +123,8 @@ An error occurred while loading ./spec/controllers/wines_controller_spec.rb.
 Failure/Error: require File.expand_path('../config/environment', __dir__)
 
 NoMethodError:
-  undefined method `expire_auth_token_on_change=' for module Devise
-# ./config/initializers/devise.rb:22:in `block in <main>'
+  undefined method `lockout_strategy=' for module Devise
+# ./config/initializers/devise.rb:24:in `block in <main>'
 # /usr/local/bundle/gems/devise-4.9.4/lib/devise.rb:314:in `setup'
 # ./config/initializers/devise.rb:4:in `<main>'
 # /usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:690:in `load'
@@ -179,7 +181,7 @@ FrozenError:
 No examples found.
 
 
-Finished in 0.00006 seconds (files took 0.64417 seconds to load)
+Finished in 0.00005 seconds (files took 0.92926 seconds to load)
 0 examples, 0 failures, 11 errors occurred outside of examples
 
 ```
