@@ -28,6 +28,13 @@
 # classe, mensagem e primeiras linhas do trace), via trecho_excecao() —
 # correção do limite medido na Run #5, em que a linha do erro de
 # inicialização ficou fora das caudas gravadas.
+# Run #9 (21/12/2026): redisparo da MESMA árvore da Run #8 (+ a deleção do
+# entrypoint legado, que já estava na branch). A Run #8 executou a prova
+# (5m16s), mas o commit de resultado não pousou: a deleção do entrypoint
+# (f5e70a31) moveu a branch entre o checkout e o push do passo final do
+# workflow — push rejeitado (non-fast-forward) e o job fechou em Failure.
+# Defesa registrada: nada se empurra pra prova-wine entre o disparo e o
+# pouso do resultado. Este toque é só o gatilho.
 # Run #8 (21/12/2026): o app recebeu o LOTE INTEIRO da auditoria do scaffold
 # (18 RESTAURAR + 1 REMOVER; commit do lote na master, espelhado nesta branch).
 # E a harness ganhou o passo 3a-bis: com o db:prepare verde, o db/schema.rb
