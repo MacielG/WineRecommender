@@ -57,6 +57,19 @@
 # que o arquivo já define). Todas as demais linhas conferem com um setter real
 # da 4.9.4 e ficaram intocadas. Commit 12f9f321 na master, espelhado nesta
 # branch. Este toque é só o gatilho do workflow.
+# Run #12 (21/12/2026): auditoria dos TRÊS arquivos de ambiente
+# (config/environments/test.rb, development.rb, production.rb) contra a fonte
+# primária do Rails (templates da tag v7.1.3 + existência de cada setter nas
+# classes de configuração da 7.1.6, a versão do lock), na mesma régua robusta
+# da auditoria do devise.rb: development.rb e production.rb conferem por
+# inteiro (toda atribuição é setter real ou chave consumida pelo framework —
+# nada removido); no test.rb, a linha
+# config.active_record.query_cache_enabled = false foi REMOVIDA com o seu
+# comentário (defeito nº 11, medido na Run #11: a chave não é setter do módulo
+# ActiveRecord nem da Base, não está na lista de exceções do Railtie e a
+# aplicação no on_load é sem guarda — NoMethodError; na 7.1 o query cache é
+# estado por conexão, sem config de ambiente). Commit na master, espelhado
+# nesta branch. Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
