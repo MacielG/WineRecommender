@@ -42,6 +42,11 @@
 # pelo próprio script (item 16 do lote — o schema nasce do prepare verde, não
 # se escreve à mão); sem prepare verde, o item fica registrado como pendente
 # no resultado, com o motivo.
+# Run #10 (21/12/2026): removida a linha 22 de config/initializers/devise.rb
+# (config.expire_auth_token_on_change — a opção não existe no Devise 4.9.4;
+# defeito nº 9 medido na Run #9; commit aa4bf040 na master, espelhado nesta
+# branch). Este toque é só o gatilho do workflow — nenhuma mudança de
+# comportamento da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
