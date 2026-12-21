@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-21 08:44:44
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50762879886
+- Data (UTC): 2026-12-21 08:59:57
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50765257944
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -13,10 +13,10 @@
 
 Log do boot/HTTP:
 ```
-time="2026-12-21T08:48:26Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-21T09:03:23Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-21T08:48:28.385Z"}
+{"status":"ok","timestamp":"2026-12-21T09:03:25.482Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -29,7 +29,7 @@ Puma starting in single mode...
 *  Min threads: 5
 *  Max threads: 5
 *  Environment: test
-*          PID: 44
+*          PID: 45
 * Listening on http://0.0.0.0:3000
 Use Ctrl-C to stop
 --- puma: últimas 20 linhas ---
@@ -44,7 +44,7 @@ Puma starting in single mode...
 *  Min threads: 5
 *  Max threads: 5
 *  Environment: test
-*          PID: 44
+*          PID: 45
 * Listening on http://0.0.0.0:3000
 Use Ctrl-C to stop
 ```
@@ -120,5 +120,7 @@ rspec ./spec/policies/wine_policy_spec.rb:57 # WinePolicy permissions destroy? d
 rspec ./spec/policies/wine_policy_spec.rb:61 # WinePolicy permissions destroy? denies unauthenticated users
 
 ```
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 1 — 91 examples, 83 failures — `prova/rspec-falhas.json` gravado (129957 bytes).
+- `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
 
 **Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 83 failures). Diagnóstico nos logs acima.**
