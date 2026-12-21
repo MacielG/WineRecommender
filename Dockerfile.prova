@@ -1,0 +1,28 @@
+# HARNESS DE PROVA (branch prova-wine) — NÃO é o Dockerfile do app.
+#
+# Por que ela existe: o Dockerfile do app instala as gems com
+#   bundle install --without development test --deployment --frozen
+# ou seja, SEM o grupo test e exigindo Gemfile.lock — que o repo não versiona.
+# Esta imagem resolve as dependências a partir do mesmo Gemfile, incluindo o
+# grupo test (rspec-rails está em [:development, :test]; o --without abaixo
+# exclui só "development", então o grupo test permanece), sem alterar nenhum
+# arquivo do app.
+FROM ruby:3.3.0-slim
+
+RUN apt-get update && apt-get install -y \
+  build-essential \
+  postgresql-client \
+  libpq-dev \
+  git \
+  curl \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY Gemfile ./
+RUN bundle install --without development
+
+COPY . .
+
+ENV RAILS_ENV=test
+ENV DISABLE_SPRING=1
