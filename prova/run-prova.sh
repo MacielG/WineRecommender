@@ -172,6 +172,24 @@
 # prepare verde, o schema.rb regenerado (versão 2024_01_01_000007) é
 # capturado pela harness no passo do schema. Este toque é só o gatilho
 # do workflow.
+# Run #21 (21/12/2026): LOTE 4 do mapa (decisão dele) — A′ + família N3.
+# (1) A′: app/models/wine.rb perde o store :chemical_composition sobre a
+# coluna jsonb (o gêmeo da causa A, revelado pela Run #20 nos POST #create:
+# TypeError Hash→String no @wine.save) e ganha os quatro acessores como
+# métodos sobre o Hash nativo, no padrão provado do lote 1 no User —
+# pré-voo por clone conferido por hash: o consumo é pelo Hash (to_vector,
+# factory, seeds, strong params) + os getters na view wines/show, todos
+# preservados dentro do próprio wine.rb. (2) Família N3: o
+# Report#export_as_pdf chamava table.rows sem argumento, mas no
+# prawn-table 0.2.2 rows(row_spec) exige 1 (fonte da gem conferida) —
+# ArgumentError medido na Run #20 (report.rb:76); a iteração vira
+# table.cells.each { |cell| cell.size = 9 }, mesma intenção (fonte 9 em
+# toda célula), sem tocar na assinatura nem no retorno (o
+# Prawn::Document que o spec espera e o job renderiza) — reprodução
+# local com prawn 2.5.0 + prawn-table 0.2.2: o código original levanta
+# o mesmo ArgumentError e o corrigido devolve um Document cujo render
+# começa com %PDF. Commit 98a554b4 na master, espelhado nesta branch.
+# Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

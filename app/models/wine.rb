@@ -6,9 +6,16 @@ class Wine < ApplicationRecord
   validates :price, numericality: { greater_than_or_equal_to: 0 }
   validates :rating, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 5 }
 
-  store :chemical_composition, accessors: [
-    :alcohol, :acidity, :tannins, :residual_sugar
-  ]
+  # `chemical_composition` is a native jsonb column: it already reads and
+  # writes a Hash (string keys), so the serialized `store` declaration is
+  # gone. The accessors below keep the names it provided, as methods over
+  # the column's native Hash.
+  %i[alcohol acidity tannins residual_sugar].each do |key|
+    define_method(key) { chemical_composition&.[](key.to_s) }
+    define_method(:"#{key}=") do |value|
+      self.chemical_composition = (chemical_composition || {}).merge(key.to_s => value)
+    end
+  end
 
   GRAPE_TYPES = [
     "Cabernet Sauvignon", "Merlot", "Pinot Noir", "Syrah",
