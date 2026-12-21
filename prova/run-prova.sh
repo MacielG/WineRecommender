@@ -88,6 +88,14 @@
 # os dois link_to como expressões (a string de classe do primeiro fecha
 # antes do +, que concatena os links, não a string). Commit na master,
 # espelhado nesta branch. Este toque é só o gatilho do workflow.
+# Run #15 (21/12/2026): correção nomeada do defeito nº 15, medido na
+# Run #14 — os specs de policy (spec/policies/*_spec.rb) morriam no load
+# com undefined method 'permissions': o DSL permissions dos specs do
+# Pundit não estava carregado. O spec/rails_helper.rb — o helper que os
+# dois specs carregam (require 'rails_helper' no topo) — ganha a linha
+# require "pundit/rspec" logo após o require 'rspec/rails' (commit
+# 9f52e59b na master, espelhado nesta branch). Este toque é só o gatilho
+# do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
