@@ -73,10 +73,8 @@ class Report < ApplicationRecord
 
       pdf.table(table_data, width: pdf.bounds.width) do |table|
         table.header = true
-        table.rows.each do |row|
-          row.each do |cell|
-            cell.size = 9
-          end
+        table.cells.each do |cell|
+          cell.size = 9
         end
       end
     end
