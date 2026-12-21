@@ -9,6 +9,10 @@
 #      e a suíte RSpec de spec/.
 # Escreve o resumo em prova/resultado.md (o workflow grava de volta na branch)
 # e os logs completos em prova/logs/ (o workflow sobe como artefato).
+# Run #3 (21/12/2026): o app ganhou os arquivos de boot padrão
+# (config/environment.rb, bin/rails, bin/rake, bin/setup; commit 4788a63c na
+# master, espelhado nesta branch). Este toque no script é só o gatilho do
+# workflow (paths) — nenhuma mudança de comportamento da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
