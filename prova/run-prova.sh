@@ -128,6 +128,20 @@
 # mensagem de erro a nomeia). Gemfile.lock regenerado (170 specs; só as
 # duas gems novas entram). Commit 47c1b07d na master, espelhado nesta
 # branch. Este toque é só o gatilho do workflow.
+# Run #18 (21/12/2026): LOTE 2 do mapa, metade F+G (autorização dele) —
+# os dois specs de job (spec/jobs/generate_recommendations_job_spec.rb e
+# spec/jobs/generate_report_job_spec.rb) foram reescritos na stack
+# Sidekiq, que é a do app (os jobs fazem include Sidekiq::Job, sem
+# ActiveJob): saem o matcher have_enqueued_job e o perform_now; entram
+# require 'sidekiq/testing' + Sidekiq::Testing.fake!, a contagem de
+# JobClass.jobs com os args conferidos nos exemplos de fila, e a execução
+# direta JobClass.new.perform(...) nos exemplos de comportamento —
+# asserções e intenções idênticas, 14/14 exemplos em 1:1 com o inventário
+# da Run #17. Commit 081faac8 na master, espelhado nesta branch. A metade
+# D do lote 2 (specs de escrita de wines) NÃO entrou: a condição de
+# parada disparou — o namespace admin declarado nas rotas não tem
+# controller nenhum no código — e o D se juntou à decisão ampliada da
+# superfície de escrita (Lote 3). Este toque é só o gatilho do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
