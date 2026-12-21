@@ -3,11 +3,7 @@ Rails.application.routes.draw do
   
   root "dashboards#index"
   
-  namespace :admin do
-    resources :wines
-  end
-  
-  resources :wines, only: [:index, :show]
+  resources :wines
   resources :recommendations, only: [:index, :create]
   resources :reports, only: [:index, :create, :show]
   resources :user_preferences, only: [:edit, :update]
