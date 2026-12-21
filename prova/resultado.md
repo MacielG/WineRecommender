@@ -1,181 +1,126 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-21 21:54:17
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50908213107
+- Data (UTC): 2026-12-21 22:03:37
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50909952822
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
 - Subida da harness (compose do app + compose.prova): exit 0
-- `rails db:prepare` (RAILS_ENV=test): exit 1
-
-db:prepare — trecho decisivo (anúncio da exceção):
-```
-(nenhum anúncio de exceção localizado; primeiras 40 linhas do log)
-time="2026-12-21T21:58:18Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-bundler: failed to load command: rails (/usr/local/bundle/bin/rails)
-/usr/local/lib/ruby/3.3.0/bundler/definition.rb:570:in `materialize': Could not find debug-1.13.2, aws-partitions-1.1324.0, rexml-3.5.0 in locally installed gems (Bundler::GemNotFound)
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:203:in `specs'
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:270:in `specs_for'
-	from /usr/local/lib/ruby/3.3.0/bundler/runtime.rb:18:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler.rb:162:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:159:in `with_level'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:111:in `silence'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `<top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
-```
-
-Últimas linhas do db:prepare:
-```
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
-```
-- `db/schema.rb`: db:prepare NÃO ficou verde (exit 1) — schema não gerado nesta execução. Item 16 segue pendente.
-- Boot do servidor + GET /health: HTTP 000
+- `rails db:prepare` (RAILS_ENV=test): exit 0
+- `db/schema.rb` gerado pelo db:prepare verde e copiado do contêiner (5246 bytes).
+- `db/schema.rb` idêntico ao já versionado nesta branch — nada a commitar.
+- Boot do servidor + GET /health: HTTP 200
 
 Log do boot/HTTP:
 ```
-time="2026-12-21T21:58:18Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-HTTP_STATUS=000
+time="2026-12-21T22:06:58Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+HTTP_STATUS=200
 --- corpo da resposta /health ---
-
+{"status":"ok","timestamp":"2026-12-21T22:07:01.036Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
-bundler: failed to load command: rails (/usr/local/bundle/bin/rails)
-/usr/local/lib/ruby/3.3.0/bundler/definition.rb:570:in `materialize': Could not find debug-1.13.2, aws-partitions-1.1324.0, rexml-3.5.0 in locally installed gems (Bundler::GemNotFound)
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:203:in `specs'
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:270:in `specs_for'
-	from /usr/local/lib/ruby/3.3.0/bundler/runtime.rb:18:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler.rb:162:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:159:in `with_level'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:111:in `silence'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `<top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
+=> Booting Puma
+=> Rails 7.1.6 application starting in test 
+=> Run `bin/rails server --help` for more startup options
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
+Puma starting in single mode...
+* Puma version: 6.6.1 ("Return to Forever")
+* Ruby version: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x86_64-linux]
+*  Min threads: 5
+*  Max threads: 5
+*  Environment: test
+*          PID: 46
+* Listening on http://0.0.0.0:3000
+Use Ctrl-C to stop
 --- puma: últimas 20 linhas ---
-	from /usr/local/lib/ruby/3.3.0/bundler.rb:162:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:159:in `with_level'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:111:in `silence'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `<top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
+=> Booting Puma
+=> Rails 7.1.6 application starting in test 
+=> Run `bin/rails server --help` for more startup options
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
+Puma starting in single mode...
+* Puma version: 6.6.1 ("Return to Forever")
+* Ruby version: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x86_64-linux]
+*  Min threads: 5
+*  Max threads: 5
+*  Environment: test
+*          PID: 46
+* Listening on http://0.0.0.0:3000
+Use Ctrl-C to stop
 ```
-- RSpec (spec/): exit 1 — resumo não encontrado no log
+- RSpec (spec/): exit 1 — 91 examples, 19 failures
 
 RSpec — trecho decisivo (anúncio da exceção):
 ```
-(nenhum anúncio de exceção localizado; primeiras 40 linhas do log)
-time="2026-12-21T21:59:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-bundler: failed to load command: rspec (/usr/local/bundle/bin/rspec)
-/usr/local/lib/ruby/3.3.0/bundler/definition.rb:570:in `materialize': Could not find debug-1.13.2, aws-partitions-1.1324.0, rexml-3.5.0 in locally installed gems (Bundler::GemNotFound)
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:203:in `specs'
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:270:in `specs_for'
-	from /usr/local/lib/ruby/3.3.0/bundler/runtime.rb:18:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler.rb:162:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:159:in `with_level'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:111:in `silence'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `<top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
+
+  1) WinesController GET #new requires user to be signed in
+     Failure/Error: get :new
+
+     ActionController::UrlGenerationError:
+       No route matches {:action=>"new", :controller=>"wines"}
+     # /usr/local/bundle/gems/rails-controller-testing-1.0.5/lib/rails/controller/testing/template_assertions.rb:62:in `process'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:35:in `block in process'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `catch'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `_catch_warden'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:35:in `process'
+     # /usr/local/bundle/gems/rails-controller-testing-1.0.5/lib/rails/controller/testing/integration.rb:16:in `block (2 levels) in <module:Integration>'
+     # ./spec/controllers/wines_controller_spec.rb:43:in `block (3 levels) in <top (required)>'
+
+  2) WinesController GET #new when user is signed in returns a success response
+     Failure/Error: get :new
+
+     ActionController::UrlGenerationError:
+       No route matches {:action=>"new", :controller=>"wines"}
+     # /usr/local/bundle/gems/rails-controller-testing-1.0.5/lib/rails/controller/testing/template_assertions.rb:62:in `process'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:35:in `block in process'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `catch'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:104:in `_catch_warden'
+     # /usr/local/bundle/gems/devise-4.9.4/lib/devise/test/controller_helpers.rb:35:in `process'
+     # /usr/local/bundle/gems/rails-controller-testing-1.0.5/lib/rails/controller/testing/integration.rb:16:in `block (2 levels) in <module:Integration>'
+     # ./spec/controllers/wines_controller_spec.rb:51:in `block (4 levels) in <top (required)>'
+
+  3) WinesController GET #new when user is signed in assigns a new wine to @wine
+     Failure/Error: get :new
+
+     ActionController::UrlGenerationError:
+       No route matches {:action=>"new", :controller=>"wines"}
+     # /usr/local/bundle/gems/rails-controller-testing-1.0.5/lib/rails/controller/testing/template_assertions.rb:62:in `process'
 ```
 
 Últimas linhas do RSpec:
 ```
-time="2026-12-21T21:59:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-bundler: failed to load command: rspec (/usr/local/bundle/bin/rspec)
-/usr/local/lib/ruby/3.3.0/bundler/definition.rb:570:in `materialize': Could not find debug-1.13.2, aws-partitions-1.1324.0, rexml-3.5.0 in locally installed gems (Bundler::GemNotFound)
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:203:in `specs'
-	from /usr/local/lib/ruby/3.3.0/bundler/definition.rb:270:in `specs_for'
-	from /usr/local/lib/ruby/3.3.0/bundler/runtime.rb:18:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler.rb:162:in `setup'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:159:in `with_level'
-	from /usr/local/lib/ruby/3.3.0/bundler/ui/shell.rb:111:in `silence'
-	from /usr/local/lib/ruby/3.3.0/bundler/setup.rb:26:in `<top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `require_relative'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:56:in `kernel_load'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-	from /usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-	from /usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-	from /usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-	from /usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-	from /usr/local/bin/bundle:25:in `load'
-	from /usr/local/bin/bundle:25:in `<main>'
-```
-- Mapa de falhas do RSpec: a geração/cópia do JSON falhou (execução JSON exit 1) — ver artefato de logs (rspec-json.log/rspec-json-cp.log).
+If you need more of the backtrace for any of these deprecations to
+identify where to make the necessary changes, you can configure
+`config.raise_errors_for_deprecations!`, and it will turn the
+deprecation warnings into errors, giving you the full backtrace.
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=000, RSpec exit=1 (resumo não encontrado no log). Diagnóstico nos logs acima.**
+Finished in 1.36 seconds (files took 1.08 seconds to load)
+91 examples, 19 failures
+
+Failed examples:
+
+rspec ./spec/controllers/wines_controller_spec.rb:42 # WinesController GET #new requires user to be signed in
+rspec ./spec/controllers/wines_controller_spec.rb:50 # WinesController GET #new when user is signed in returns a success response
+rspec ./spec/controllers/wines_controller_spec.rb:55 # WinesController GET #new when user is signed in assigns a new wine to @wine
+rspec ./spec/controllers/wines_controller_spec.rb:78 # WinesController POST #create when user is signed in with valid parameters creates a new wine
+rspec ./spec/controllers/wines_controller_spec.rb:84 # WinesController POST #create when user is signed in with valid parameters redirects to the created wine
+rspec ./spec/controllers/wines_controller_spec.rb:99 # WinesController POST #create when user is signed in with invalid parameters does not create a new wine
+rspec ./spec/controllers/wines_controller_spec.rb:105 # WinesController POST #create when user is signed in with invalid parameters renders the new template
+rspec ./spec/jobs/generate_report_job_spec.rb:23 # GenerateReportJob#perform updates report status to processing
+rspec ./spec/jobs/generate_report_job_spec.rb:52 # GenerateReportJob#perform when report type is PDF generates PDF file
+rspec ./spec/models/report_spec.rb:10 # Report validations is expected to validate that :report_type is either ‹"pdf"› or ‹"csv"›
+rspec ./spec/models/report_spec.rb:35 # Report#export_as_pdf generates PDF document
+rspec ./spec/models/report_spec.rb:51 # Report#recommendations_data orders recommendations by score descending
+rspec ./spec/models/user_spec.rb:7 # User validations is expected to validate that :email is case-sensitively unique
+rspec ./spec/models/wine_spec.rb:21 # Wine.by_price_range returns wines within price range
+rspec ./spec/models/wine_spec.rb:34 # Wine.by_grape_type returns wines by grape type
+rspec ./spec/models/wine_spec.rb:61 # Wine.search searches by name
+rspec ./spec/models/wine_spec.rb:67 # Wine.search searches by region
+rspec ./spec/policies/wine_policy_spec.rb:43 # WinePolicy permissions update? denies other users from updating
+rspec ./spec/policies/wine_policy_spec.rb:57 # WinePolicy permissions destroy? denies other users from deleting
+
+```
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 1 — 91 examples, 19 failures — `prova/rspec-falhas.json` gravado (43482 bytes).
+- `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
+
+**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 19 failures). Diagnóstico nos logs acima.**
