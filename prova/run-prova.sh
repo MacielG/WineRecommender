@@ -21,6 +21,13 @@
 # declaração do narray foi corrigida para gem "numo-narray", "~> 0.9"
 # (commit 68d6a57f na master, espelhado nesta branch), com o Gemfile.lock
 # regenerado. Mesmo papel deste toque: só o gatilho do workflow.
+# Run #6 (21/12/2026): o app ganhou o config.ru padrão do Rails 7.1
+# (commit c7f47714 na master, espelhado nesta branch). E a harness mudou de
+# comportamento DE VERDADE desta vez: cada passo que falha grava no
+# resultado.md também o trecho decisivo do log (o anúncio da exceção —
+# classe, mensagem e primeiras linhas do trace), via trecho_excecao() —
+# correção do limite medido na Run #5, em que a linha do erro de
+# inicialização ficou fora das caudas gravadas.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -38,12 +45,41 @@ RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-MacielG/W
   echo
 } > "$RES"
 
+# Grava no resultado.md o trecho onde a exceção de um passo é ANUNCIADA
+# (classe + mensagem + primeiras linhas do trace), não só a cauda do log.
+# Correção da Run #5: as caudas gravadas mostravam apenas os frames internos
+# do Rails (railties/run_initializers/load_tasks) — a linha da exceção ficava
+# fora do resultado.md e o erro de inicialização ficou sem nome medido, preso
+# no artefato de logs. A partir da Run #6, todo passo que falha grava também
+# este trecho decisivo no próprio registro da branch.
+trecho_excecao() {
+  local log="$1" rotulo="$2" inicio de
+  inicio=$(grep -n -m 1 -E 'rails aborted!|An error occurred|error occurred while|cannot load such file|uninitialized constant|undefined (method|local variable)|Failure/Error' "$log" | cut -d: -f1)
+  if [ -z "$inicio" ]; then
+    inicio=$(grep -n -m 1 -E '[A-Za-z_:]+(Error|Exception)\b' "$log" | cut -d: -f1)
+  fi
+  {
+    echo
+    echo "${rotulo} — trecho decisivo (anúncio da exceção):"
+    echo '```'
+    if [ -n "$inicio" ]; then
+      de=$(( inicio > 3 ? inicio - 2 : 1 ))
+      sed -n "${de},$(( inicio + 30 ))p" "$log"
+    else
+      echo "(nenhum anúncio de exceção localizado; primeiras 40 linhas do log)"
+      head -n 40 "$log"
+    fi
+    echo '```'
+  } >> "$RES"
+}
+
 # --- 1. Build da stack do app, como commitada --------------------------------
 echo "== [1/3] docker compose build (stack do app) =="
 docker compose build > prova/logs/app-build.log 2>&1
 APP_BUILD_EXIT=$?
 echo "- Build da stack do app (\`docker compose build\`): exit $APP_BUILD_EXIT" >> "$RES"
 if [ "$APP_BUILD_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/app-build.log "Build do app"
   { echo; echo "Últimas linhas do build do app:"; echo '```'; tail -n 15 prova/logs/app-build.log; echo '```'; } >> "$RES"
 fi
 
@@ -53,6 +89,7 @@ $COMPOSE_PROVA up -d --build prova > prova/logs/harness-up.log 2>&1
 UP_EXIT=$?
 echo "- Subida da harness (compose do app + compose.prova): exit $UP_EXIT" >> "$RES"
 if [ "$UP_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/harness-up.log "Subida da harness"
   { echo; echo "Últimas linhas da subida da harness:"; echo '```'; tail -n 25 prova/logs/harness-up.log; echo '```'; } >> "$RES"
   echo >> "$RES"
   echo "**Veredito: NÃO PROVADO — a harness não subiu; boot/HTTP/RSpec não executados.**" >> "$RES"
@@ -64,6 +101,7 @@ $COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails db:prepare' > prova/logs
 DB_EXIT=$?
 echo "- \`rails db:prepare\` (RAILS_ENV=test): exit $DB_EXIT" >> "$RES"
 if [ "$DB_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/db-prepare.log "db:prepare"
   { echo; echo "Últimas linhas do db:prepare:"; echo '```'; tail -n 15 prova/logs/db-prepare.log; echo '```'; } >> "$RES"
 fi
 
@@ -84,8 +122,10 @@ $COMPOSE_PROVA exec -T prova bash -c '
   echo "HTTP_STATUS=$code"
   echo "--- corpo da resposta /health ---"
   head -c 400 /tmp/health.body 2>/dev/null; echo
-  echo "--- últimas linhas do puma ---"
-  tail -n 8 /tmp/puma.log
+  echo "--- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---"
+  head -n 40 /tmp/puma.log
+  echo "--- puma: últimas 20 linhas ---"
+  tail -n 20 /tmp/puma.log
   pkill -f "rails server" || true
   pkill -f puma || true
 ' > prova/logs/http.log 2>&1
@@ -100,7 +140,10 @@ RSPEC_EXIT=$?
 RSPEC_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/rspec.log | tail -1)
 RSPEC_SUMMARY=${RSPEC_SUMMARY:-resumo não encontrado no log}
 echo "- RSpec (spec/): exit $RSPEC_EXIT — $RSPEC_SUMMARY" >> "$RES"
-{ echo; echo "Últimas linhas do RSpec:"; echo '```'; tail -n 20 prova/logs/rspec.log; echo '```'; } >> "$RES"
+if [ "$RSPEC_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/rspec.log "RSpec"
+fi
+{ echo; echo "Últimas linhas do RSpec:"; echo '```'; tail -n 30 prova/logs/rspec.log; echo '```'; } >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
