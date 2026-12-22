@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-22 12:15:33
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51054917170
+- Data (UTC): 2026-12-22 12:23:47
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51056488527
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -13,21 +13,21 @@
 
 Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):
 ```
-time="2026-12-22T12:19:15Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T12:27:05Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_POS_PREPARE_WINES_TOTAL=50
-ENTRADA_POS_PREPARE_PRECO_40_80=5
-ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=6
+ENTRADA_POS_PREPARE_PRECO_40_80=9
+ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=3
 ENTRADA_POS_PREPARE_SEARCH_CHATEAU=3
-ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=1
+ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=2
 ```
 - Banco de teste recriado só do schema (`db:drop db:create db:schema:load`, depois do prepare e da captura do schema): exit 0
 - Defesa H (Run #23) — contagem de entrada da suíte (momento 2, banco só do schema): exit 0 (seed do RSpec dos isolados: 20261221)
 
 Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):
 ```
-time="2026-12-22T12:19:18Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T12:27:07Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_SUITE_WINES_TOTAL=0
@@ -65,7 +65,7 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 0.28797 seconds (files took 1.19 seconds to load)
+Finished in 0.2622 seconds (files took 0.91351 seconds to load)
 4 examples, 0 failures
 
 Randomized with seed 20261221
@@ -76,11 +76,11 @@ Randomized with seed 20261221
 Diagnóstico D1 — linhas D1_ (cenário, status pós-perform, subject, deliveries):
 ```
 D1_DIAGNOSTICO=INICIO
-D1_CENARIO=report_id=1 report_status_inicial=completed report_type=pdf recommendations=5
+D1_CENARIO=report_id=1 report_status_inicial=pending report_type=pdf recommendations=5
 D1_STATUS_POS_PERFORM=completed
 D1_FILE_PATH="recommendations_20261222.pdf"
 D1_DELIVERIES_DELTA=1
-D1_EMAIL_TO=leesa.douglas@keebler.example
+D1_EMAIL_TO=mabel_mann@maggio.test
 D1_EMAIL_SUBJECT="Your Wine Report is Ready for Download!"
 D1_DIAGNOSTICO=FIM (transação revertida)
 ```
@@ -88,10 +88,10 @@ D1_DIAGNOSTICO=FIM (transação revertida)
 
 Log do boot/HTTP:
 ```
-time="2026-12-22T12:19:23Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T12:27:11Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-22T12:19:25.817Z"}
+{"status":"ok","timestamp":"2026-12-22T12:27:13.306Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -124,56 +124,22 @@ Puma starting in single mode...
 Use Ctrl-C to stop
 SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=sim
 ```
-- RSpec (spec/): exit 1 — 91 examples, 2 failures
-
-RSpec — trecho decisivo (anúncio da exceção):
-```
-
-  1) GenerateReportJob#perform updates report status to processing
-     Failure/Error:
-       expect {
-         GenerateReportJob.new.perform(report.id)
-       }.to change { report.reload.status }.to('completed')
-
-       expected `report.reload.status` to have changed to "completed", but did not change
-     # ./spec/jobs/generate_report_job_spec.rb:24:in `block (3 levels) in <main>'
-
-  2) User validations is expected to validate that :email is case-insensitively unique
-     Failure/Error: it { should validate_uniqueness_of(:email).case_insensitive }
-
-     Shoulda::Matchers::ActiveRecord::ValidateUniquenessOfMatcher::ExistingRecordInvalid:
-       validate_uniqueness_of works by matching a new record against an
-       existing record. If there is no existing record, it will create one
-       using the record you provide.
-
-       While doing this, the following error was raised:
-
-         PG::NotNullViolation: ERROR:  null value in column "email" of relation "users" violates not-null constraint
-         DETAIL:  Failing row contains (39, null, null, null, null, null, null, null, {"regions": [], "max_price": 200, "min_rating": 3.0, "grape_type..., null, null, null, 2026-12-22 12:19:30.839762, 2026-12-22 12:19:30.839762, f).
-
-       The best way to fix this is to provide the matcher with a record where
-       any required attributes are filled in with valid values beforehand.
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:609:in `rescue in create_existing_record'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:604:in `create_existing_record'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:595:in `find_or_create_existing_record'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:585:in `existing_record'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:976:in `existing_value_read'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:736:in `matches_uniqueness_without_scopes?'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:380:in `matches?'
-     # ./spec/models/user_spec.rb:7:in `block (3 levels) in <main>'
-```
+- RSpec (spec/): exit 0 — 91 examples, 0 failures
 
 Últimas linhas do RSpec:
 ```
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:736:in `matches_uniqueness_without_scopes?'
-     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:380:in `matches?'
-     # ./spec/models/user_spec.rb:7:in `block (3 levels) in <main>'
-     # ------------------
-     # --- Caused by: ---
-     # PG::NotNullViolation:
-     #   ERROR:  null value in column "email" of relation "users" violates not-null constraint
-     #   DETAIL:  Failing row contains (39, null, null, null, null, null, null, null, {"regions": [], "max_price": 200, "min_rating": 3.0, "grape_type..., null, null, null, 2026-12-22 12:19:30.839762, 2026-12-22 12:19:30.839762, f).
-     #   /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:606:in `block in create_existing_record'
+time="2026-12-22T12:27:15Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <top (required)> at /app/config/environment.rb:5)
+........../usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
+./usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
+.2026-12-22T12:27:16.771Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
+.......................................PDF's built-in fonts have very limited support for internationalized text.
+If you need full UTF-8 support, consider using an external font instead.
+
+To disable this warning, add the following line to your code:
+Prawn::Fonts::AFM.hide_m17n_warning = true
+........................................
 
 Deprecation Warnings:
 
@@ -187,16 +153,11 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 1.58 seconds (files took 1.36 seconds to load)
-91 examples, 2 failures
-
-Failed examples:
-
-rspec ./spec/jobs/generate_report_job_spec.rb:23 # GenerateReportJob#perform updates report status to processing
-rspec ./spec/models/user_spec.rb:7 # User validations is expected to validate that :email is case-insensitively unique
+Finished in 1.55 seconds (files took 1.03 seconds to load)
+91 examples, 0 failures
 
 ```
-- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 1 — 91 examples, 2 failures — `prova/rspec-falhas.json` gravado (32587 bytes).
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 0 — 91 examples, 0 failures — `prova/rspec-falhas.json` gravado (29799 bytes).
 - `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
 - Protocolo D3 (Run #24) — reexecução 1 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
 - Protocolo D3 (Run #24) — reexecução 2 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
@@ -205,17 +166,17 @@ rspec ./spec/models/user_spec.rb:7 # User validations is expected to validate th
 
 Criação dos dados do smoke:
 ```
-time="2026-12-22T12:19:40Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T12:27:26Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
-SMOKE_USER_ID=123
+SMOKE_USER_ID=127
 SMOKE_WINE_ID=492
 ```
 - Smoke (Etapa 6) — fluxos principais contra o app de prova: exit 0 (status por fluxo no log abaixo)
 
 Smoke — status por fluxo:
 ```
-time="2026-12-22T12:19:41Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T12:27:27Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 SMOKE_BOOT_PROPRIO_HEALTH=200
 SMOKE_UP=500
 SMOKE_HEALTH=200
@@ -233,42 +194,42 @@ SMOKE_TURBO_SIGN_OUT=ausente
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:44 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-22 12:27:29 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:46 +0000 Rack app ("GET /users/sign_in" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:31 +0000 Rack app ("GET /users/sign_in" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:32 +0000 Rack app ("GET /" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wines" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wines" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wines/492" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wines/492" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wine_routes" - (127.0.0.1)): #<NoMethodError: undefined method `recent' for an instance of ActiveRecord::Associations::CollectionProxy>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wine_routes" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /recommendations" - (127.0.0.1)): #<NoMethodError: undefined method `round' for nil>
+2026-12-22 12:27:33 +0000 Rack app ("GET /recommendations" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 --- puma do smoke: últimas 15 linhas ---
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:32 +0000 Rack app ("GET /" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wines" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wines" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wines/492" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wines/492" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /wine_routes" - (127.0.0.1)): #<NoMethodError: undefined method `recent' for an instance of ActiveRecord::Associations::CollectionProxy>
+2026-12-22 12:27:33 +0000 Rack app ("GET /wine_routes" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 12:19:47 +0000 Rack app ("GET /recommendations" - (127.0.0.1)): #<NoMethodError: undefined method `round' for nil>
+2026-12-22 12:27:33 +0000 Rack app ("GET /recommendations" - (127.0.0.1)): #<ActionView::Template::Error: link_directory argument must be a directory>
 SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=sim
 ```
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 2 failures). Diagnóstico nos logs acima.**
+**Veredito: FUNÇÃO PROVADA — boot + HTTP 200 em /health e RSpec verde (91 examples, 0 failures).**
