@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'sidekiq/testing'
 
 RSpec.describe Report, type: :model do
   let(:user) { create(:user) }
@@ -53,6 +54,21 @@ RSpec.describe Report, type: :model do
       data = report.recommendations_data
       scores = data.map(&:score)
       expect(scores).to eq(scores.sort.reverse)
+    end
+  end
+
+  describe '#generate_async' do
+    before do
+      Sidekiq::Testing.fake!
+      GenerateReportJob.clear
+    end
+
+    it 'enqueues GenerateReportJob with the report id' do
+      expect {
+        report.generate_async
+      }.to change(GenerateReportJob.jobs, :size).by(1)
+
+      expect(GenerateReportJob.jobs.last['args']).to eq([report.id])
     end
   end
 end

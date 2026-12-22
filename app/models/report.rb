@@ -11,7 +11,7 @@ class Report < ApplicationRecord
 
   def generate_async
     update(status: :pending)
-    GenerateReportJob.perform_later(self.id)
+    GenerateReportJob.perform_async(self.id)
   end
 
   def recommendations_data

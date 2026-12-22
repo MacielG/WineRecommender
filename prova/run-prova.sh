@@ -312,6 +312,26 @@
 # improviso, e o fechamento não executa. Este toque no script é só
 # o gatilho do workflow (paths) — nenhuma mudança de comportamento
 # da harness.
+# Run #27 (22/12/2026): CORREÇÃO MÍNIMA do perform_later, APROVADA
+# por ele (~10:30, pelo botão da lista: "2 pontos + 1 spec").
+# Espelho do commit fb387e1b da master: (1) Report#generate_async —
+# GenerateReportJob.perform_later → perform_async; (2)
+# RecommendationsController#create — GenerateRecommendationsJob.
+# perform_later → perform_async. O Sidekiq 7.3.9 NÃO implementa
+# perform_later (fonte primária: lib/sidekiq/job.rb da v7.3.9) —
+# criar relatório e regenerar recomendações pela tela levantavam
+# NoMethodError em qualquer ambiente; a prova verde nunca cobriu
+# esse caminho (os specs chamavam o perform direto; o smoke nunca
+# criou relatório via UI). (3) spec novo de enfileiramento do
+# generate_async em spec/models/report_spec.rb (sidekiq/testing
+# fake: jobs +1 com args [report.id]) — a lacuna de cobertura vira
+# regressão permanente. Previsão nominal no registro: suíte 92
+# examples (91 + 1), 0 failures nas DUAS execuções, nenhum exemplo
+# antigo mudando de estado, defesa do H intacta. CONTENÇÃO: desvio
+# → para e devolve o inventário por exemplo; a página do portfólio
+# só atualiza os números da prova se o verde confirmar. Este toque
+# no script é só o gatilho do workflow (paths) — nenhuma mudança de
+# comportamento da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

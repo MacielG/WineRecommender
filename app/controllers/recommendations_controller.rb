@@ -11,7 +11,7 @@ class RecommendationsController < ApplicationController
     authorize Recommendation
     
     # Generate recommendations asynchronously
-    GenerateRecommendationsJob.perform_later(current_user.id)
+    GenerateRecommendationsJob.perform_async(current_user.id)
     
     redirect_to recommendations_path, notice: 'Recommendations are being generated. You will receive an email notification when ready.'
   end
