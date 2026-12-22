@@ -3,7 +3,7 @@ class RecommendationsController < ApplicationController
 
   def index
     @recommendations = current_user.recommendations.includes(:wine).top_scored
-    @average_score = @recommendations.average(:score).round(2)
+    @average_score = @recommendations.average(:score)&.round(2)
     authorize Recommendation
   end
 

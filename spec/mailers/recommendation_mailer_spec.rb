@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe RecommendationMailer, type: :mailer do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, name: "Ana O'Brien") }
   let(:wines) { create_list(:wine, 3) }
   
   before do
@@ -20,7 +20,7 @@ RSpec.describe RecommendationMailer, type: :mailer do
     end
 
     it 'renders the body' do
-      expect(mail.body.encoded).to match(user.name)
+      expect(mail.body.encoded).to include(CGI.escapeHTML(user.name))
     end
 
     it 'includes recommendations' do

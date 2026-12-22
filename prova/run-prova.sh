@@ -257,6 +257,36 @@
 # colateral 6). Previsões nominais desta run no registro (plano das
 # Runs #24/#25 em demos-ampliacao-progresso.md). As CORREÇÕES (D1–D4 +
 # colaterais) só entram na Run #25, no que esta medição confirmar.
+# Run #25 (22/12/2026): FASE 2 do plano da leitura de arquitetura —
+# as CORREÇÕES aprovadas, no que a Fase 1 (Run #24) confirmou. Espelho
+# do commit 724da56a da master: (D1) factory de report nasce 'pending'
+# — a conferência instrumentada da Run #24 mediu o job completando o
+# ciclo (status 'completed' + subject "Your Wine Report is Ready for
+# Download!" + 1 delivery), enterrando a teoria da exceção resgatada;
+# (D2) user_spec ganha subject via factory pro matcher de unicidade
+# .case_insensitive (zero app); (D3) mailer_spec com nome fixo com
+# apóstrofo ("Ana O'Brien") e expectativa contra a forma escapada —
+# o passo 3c-ter repete as 3 reexecuções contadas, agora acompanhando
+# o veredito; (D4(a)) navbar com edit_user_preference_path (singular);
+# (colateral 6) Sign Out na forma Turbo (data: { turbo_method:
+# :delete }); (colateral 7) WineRoute ganha scope :recent na forma do
+# Report; (colateral 8) RecommendationsController guarda o average
+# nil com &. — os NoMethodError dos colaterais 7/8 foram CONFIRMADOS
+# por medição no log do smoke da Run #24. FORA desta run, por decisão
+# registrada ANTES do push: a correção do manifest.js — a exceção
+# nomeada na Run #24 foi ActionView::Template::Error "link_directory
+# argument must be a directory" (a linha link_directory ../javascripts
+# do manifest aponta pra app/assets/javascripts/, diretório que deixou
+# de existir na migração importmap do lote do scaffold) — NÃO está no
+# plano aprovado e volta pra decisão dele; por isso os fluxos HTML do
+# smoke seguem 500 nesta run (a exceção troca: somem os NoMethodError
+# dos controllers; fica o Template::Error do layout) e o fechamento
+# (amostra + rótulo) segue bloqueado por esse item. O LOCKABLE segue
+# intocado — decisão de produto que volta a ele com o retorno.
+# Previsões nominais no registro: suíte 91/91 nas duas execuções
+# (D1/D2/D3 verdes, nenhum outro exemplo mudando) + reexecuções do
+# mailer verdes + smoke isolado medindo as trocas de exceção.
+# CONTENÇÃO: desvio → para e devolve o inventário por exemplo.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
