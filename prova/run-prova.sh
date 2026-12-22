@@ -287,6 +287,31 @@
 # (D1/D2/D3 verdes, nenhum outro exemplo mudando) + reexecuções do
 # mailer verdes + smoke isolado medindo as trocas de exceção.
 # CONTENÇÃO: desvio → para e devolve o inventário por exemplo.
+# Run #26 (22/12/2026): os DOIS itens que voltaram pra decisão dele
+# na rodada #24/#25, APROVADOS como recomendados ("Pode seguir
+# recomendação", 22/12 ~09:32). Espelho do commit 44056d9a da
+# master: (ITEM 1 — manifest) sai a linha órfã
+# //= link_directory ../javascripts .js de app/assets/config/
+# manifest.js — a exceção nomeada na Run #24 (ActionView::
+# Template::Error "link_directory argument must be a directory"):
+# o diretório app/assets/javascripts/ morreu na migração importmap
+# do lote do scaffold e a linha link_tree ../../javascript .js já
+# cobre o entrypoint real; nenhum outro alvo do manifest muda.
+# (ITEM 2 — lockable opção B) saem de config/initializers/devise.rb
+# exatamente as 4 linhas do pacote aprovado (maximum_attempts,
+# lock_strategy, unlock_strategy, unlock_in): a conta NÃO trava e
+# o config passa a dizer a verdade — a config era órfã (o model
+# nunca declarou :lockable e o schema não tem as colunas); model e
+# schema intocados; unlock_keys e last_attempt_warning ficam (fora
+# das 4 linhas do pacote). Previsões nominais no registro: suíte
+# segue 91/91 nas duas execuções sem nenhum exemplo mudar (o item 2
+# é config órfã) + fluxos HTML do smoke isolado em 200/302 próprios
+# e SMOKE_TURBO_SIGN_OUT=presente (o item 1) → amostra → troca do
+# rótulo. CONTENÇÃO DELE: se o sassc × Bootstrap (não medido)
+# aparecer depois do manifest, é desvio nomeado — para, sem
+# improviso, e o fechamento não executa. Este toque no script é só
+# o gatilho do workflow (paths) — nenhuma mudança de comportamento
+# da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

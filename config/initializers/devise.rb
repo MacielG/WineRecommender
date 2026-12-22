@@ -25,10 +25,6 @@ Devise.setup do |config|
   config.sign_out_via = :delete
 
   config.last_attempt_warning = false
-  config.maximum_attempts = 20
-  config.lock_strategy = :failed_attempts
-  config.unlock_strategy = :time
-  config.unlock_in = 1.hour
 
   config.timeout_in = 2.weeks
 
