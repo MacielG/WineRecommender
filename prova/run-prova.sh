@@ -190,6 +190,19 @@
 # o mesmo ArgumentError e o corrigido devolve um Document cujo render
 # começa com %PDF. Commit 98a554b4 na master, espelhado nesta branch.
 # Este toque é só o gatilho do workflow.
+# Run #22 (21/12/2026): ETAPA 2 da sequência aprovada da Protocolo —
+# run de MEDIÇÃO, sem nenhuma correção de app ou spec. A harness ganha o
+# passo 3a-ter, executado depois do db:prepare e antes do boot/suíte:
+# (H) imprime a contagem de wines do banco de teste recém-preparado
+# (a ENTRADA, total e nos quatro escopos contados) e roda os 4 exemplos
+# do H isolados com a seed 20261221 registrada; (F+G) executa o
+# prova/diagnostico-etapa2.rb dentro do serviço prova — o script monta o
+# cenário dos specs (user + report pdf + 5 recommendations, em transação
+# revertida), roda o GenerateReportJob de verdade e depois repete o
+# caminho PDF FORA do rescue do job, fase a fase (export_as_pdf, render,
+# File.write, update e mailer), imprimindo classe, mensagem e backtrace
+# da exceção que o perform resgata e engole. Os dois diagnósticos vão
+# pro prova/resultado.md, commitado pelo passo final do workflow.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -292,6 +305,51 @@ if [ "$DB_EXIT" -eq 0 ]; then
 else
   echo "- \`db/schema.rb\`: db:prepare NÃO ficou verde (exit $DB_EXIT) — schema não gerado nesta execução. Item 16 segue pendente." >> "$RES"
 fi
+
+# --- 3a-ter. Medição da Etapa 2 (Run #22): H + resíduo F+G -------------------
+# Diagnóstico puro, depois do db:prepare e antes do boot/suíte. Nenhum
+# arquivo do app e nenhum spec é alterado: o H é medido (contagem de
+# entrada + 4 exemplos isolados com seed registrada) e o caminho PDF do
+# GenerateReportJob é instrumentado por um script de diagnóstico que
+# roda FORA do rescue do job (prova/diagnostico-etapa2.rb), pra exceção
+# que o perform engole nascer impressa no resultado.
+H_SEED=20261221
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "puts \"ENTRADA_WINES_TOTAL=#{Wine.count}\"; puts \"ENTRADA_PRECO_40_80=#{Wine.by_price_range(40, 80).count}\"; puts \"ENTRADA_UVA_CABERNET_SAUVIGNON=#{Wine.by_grape_type(%q{Cabernet Sauvignon}).count}\"; puts \"ENTRADA_SEARCH_CHATEAU=#{Wine.search(%q{Château}).count}\"; puts \"ENTRADA_SEARCH_BORDEAUX=#{Wine.search(%q{Bordeaux}).count}\""' > prova/logs/medicao-h-entrada.log 2>&1
+H_COUNT_EXIT=$?
+echo "- Medição H (Run #22) — contagem de entrada após o \`db:prepare\`: exit $H_COUNT_EXIT (seed do RSpec dos isolados: $H_SEED)" >> "$RES"
+{ echo; echo "Contagem de entrada do H (banco de teste recém-preparado):"; echo '```'; cat prova/logs/medicao-h-entrada.log; echo '```'; } >> "$RES"
+if [ "$H_COUNT_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/medicao-h-entrada.log "Medição H (contagem de entrada)"
+fi
+
+$COMPOSE_PROVA exec -T prova bash -c "bundle exec rspec spec/models/wine_spec.rb:21 spec/models/wine_spec.rb:34 spec/models/wine_spec.rb:61 spec/models/wine_spec.rb:67 --seed $H_SEED --format documentation" > prova/logs/medicao-h-isolados.log 2>&1
+H_ISO_EXIT=$?
+H_ISO_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/medicao-h-isolados.log | tail -1)
+H_ISO_SUMMARY=${H_ISO_SUMMARY:-resumo não encontrado no log}
+echo "- Medição H (Run #22) — 4 exemplos isolados (spec/models/wine_spec.rb:21/:34/:61/:67, --seed $H_SEED): exit $H_ISO_EXIT — $H_ISO_SUMMARY" >> "$RES"
+{
+  echo
+  echo "Falhas/resumo dos 4 exemplos isolados do H:"
+  echo '```'
+  if grep -q '^Failures:' prova/logs/medicao-h-isolados.log; then
+    sed -n '/^Failures:/,$p' prova/logs/medicao-h-isolados.log
+  else
+    tail -n 30 prova/logs/medicao-h-isolados.log
+  fi
+  echo '```'
+} >> "$RES"
+
+$COMPOSE_PROVA exec -T prova bash -c 'cat > /tmp/diagnostico-etapa2.rb' < prova/diagnostico-etapa2.rb > prova/logs/medicao-fg-copia.log 2>&1
+FG_COPIA_EXIT=$?
+if [ "$FG_COPIA_EXIT" -eq 0 ]; then
+  $COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner /tmp/diagnostico-etapa2.rb' > prova/logs/medicao-fg.log 2>&1
+  FG_EXIT=$?
+else
+  FG_EXIT=$FG_COPIA_EXIT
+  cp prova/logs/medicao-fg-copia.log prova/logs/medicao-fg.log
+fi
+echo "- Medição F+G (Run #22) — diagnóstico do caminho PDF do GenerateReportJob fora do rescue: exit $FG_EXIT" >> "$RES"
+{ echo; echo "Diagnóstico F+G (saída completa do rails runner):"; echo '```'; cat prova/logs/medicao-fg.log; echo '```'; } >> "$RES"
 
 # --- 3b. Boot + HTTP ----------------------------------------------------------
 $COMPOSE_PROVA exec -T prova bash -c '
