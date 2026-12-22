@@ -15,6 +15,10 @@ RUN bundle install --without development test --deployment --frozen
 
 COPY . .
 
+# Precompile assets for production (config.assets.compile is false, so the
+# layout's asset tags need the digested files baked into the image).
+RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile
+
 FROM ruby:3.3.0-slim
 
 RUN apt-get update && apt-get install -y \

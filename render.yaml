@@ -1,0 +1,35 @@
+# Blueprint da demonstração pública do WineRecommender (custo zero).
+#
+# Como usar: no Render, New > Blueprint, conectar este repositório e
+# preencher os três valores marcados com "sync: false" — o endereço do
+# banco (Neon), o endereço da fila (Upstash) e a chave de e-mail
+# (Resend), criados nas contas gratuitas de cada um. Nenhum dos quatro
+# serviços pede cartão no plano gratuito: estourar a cota suspende o
+# serviço até o ciclo virar, nunca gera fatura.
+services:
+  - type: web
+    name: wine-recommender
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: bash bin/demo-start.sh
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: RAILS_SERVE_STATIC_FILES
+        value: "1"
+      - key: MAILER_FROM
+        value: onboarding@resend.dev
+      - key: MAILER_PROTOCOL
+        value: https
+      - key: MALLOC_ARENA_MAX
+        value: "2"
