@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-22 00:35:26
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50936457389
+- Data (UTC): 2026-12-22 02:57:49
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/50958661322
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -9,60 +9,49 @@
 - `rails db:prepare` (RAILS_ENV=test): exit 0
 - `db/schema.rb` gerado pelo db:prepare verde e copiado do contêiner (5297 bytes).
 - `db/schema.rb` idêntico ao já versionado nesta branch — nada a commitar.
-- Medição H (Run #22) — contagem de entrada após o `db:prepare`: exit 0 (seed do RSpec dos isolados: 20261221)
+- Defesa H (Run #23) — contagem pós-`db:prepare` (momento 1, com os seeds do prepare): exit 0
 
-Contagem de entrada do H (banco de teste recém-preparado):
+Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):
 ```
-time="2026-12-22T00:39:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T03:01:03Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
-ENTRADA_WINES_TOTAL=50
-ENTRADA_PRECO_40_80=5
-ENTRADA_UVA_CABERNET_SAUVIGNON=5
-ENTRADA_SEARCH_CHATEAU=3
-ENTRADA_SEARCH_BORDEAUX=1
+ENTRADA_POS_PREPARE_WINES_TOTAL=50
+ENTRADA_POS_PREPARE_PRECO_40_80=9
+ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=5
+ENTRADA_POS_PREPARE_SEARCH_CHATEAU=3
+ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=3
 ```
-- Medição H (Run #22) — 4 exemplos isolados (spec/models/wine_spec.rb:21/:34/:61/:67, --seed 20261221): exit 1 — 4 examples, 4 failures
+- Banco de teste recriado só do schema (`db:drop db:create db:schema:load`, depois do prepare e da captura do schema): exit 0
+- Defesa H (Run #23) — contagem de entrada da suíte (momento 2, banco só do schema): exit 0 (seed do RSpec dos isolados: 20261221)
 
-Falhas/resumo dos 4 exemplos isolados do H:
+Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):
 ```
-Failures:
+time="2026-12-22T03:01:05Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
+ENTRADA_SUITE_WINES_TOTAL=0
+ENTRADA_SUITE_PRECO_40_80=0
+ENTRADA_SUITE_UVA_CABERNET_SAUVIGNON=0
+ENTRADA_SUITE_SEARCH_CHATEAU=0
+ENTRADA_SUITE_SEARCH_BORDEAUX=0
+```
+- Defesa H (Run #23) — 4 exemplos isolados contra o banco limpo (spec/models/wine_spec.rb:21/:34/:61/:67, --seed 20261221): exit 0 — 4 examples, 0 failures
 
-  1) Wine.search searches by name
-     Failure/Error: expect(wines.count).to eq(1)
+Falhas/resumo dos 4 exemplos isolados do H (banco limpo):
+```
+Run options: include {:locations=>{"./spec/models/wine_spec.rb"=>[21, 34, 61, 67]}}
 
-       expected: 1
-            got: 4
+Randomized with seed 20261221
 
-       (compared using ==)
-     # ./spec/models/wine_spec.rb:63:in `block (3 levels) in <top (required)>'
-
-  2) Wine.search searches by region
-     Failure/Error: expect(wines.count).to eq(1)
-
-       expected: 1
-            got: 2
-
-       (compared using ==)
-     # ./spec/models/wine_spec.rb:69:in `block (3 levels) in <top (required)>'
-
-  3) Wine.by_grape_type returns wines by grape type
-     Failure/Error: expect(wines.count).to eq(1)
-
-       expected: 1
-            got: 6
-
-       (compared using ==)
-     # ./spec/models/wine_spec.rb:36:in `block (3 levels) in <top (required)>'
-
-  4) Wine.by_price_range returns wines within price range
-     Failure/Error: expect(wines.count).to eq(1)
-
-       expected: 1
-            got: 6
-
-       (compared using ==)
-     # ./spec/models/wine_spec.rb:23:in `block (3 levels) in <top (required)>'
+Wine
+  .search
+    searches by name
+    searches by region
+  .by_grape_type
+    returns wines by grape type
+  .by_price_range
+    returns wines within price range
 
 Deprecation Warnings:
 
@@ -76,84 +65,20 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 0.26344 seconds (files took 1.17 seconds to load)
-4 examples, 4 failures
-
-Failed examples:
-
-rspec ./spec/models/wine_spec.rb:61 # Wine.search searches by name
-rspec ./spec/models/wine_spec.rb:67 # Wine.search searches by region
-rspec ./spec/models/wine_spec.rb:34 # Wine.by_grape_type returns wines by grape type
-rspec ./spec/models/wine_spec.rb:21 # Wine.by_price_range returns wines within price range
+Finished in 0.20425 seconds (files took 0.81613 seconds to load)
+4 examples, 0 failures
 
 Randomized with seed 20261221
 
-```
-- Medição F+G (Run #22) — diagnóstico do caminho PDF do GenerateReportJob fora do rescue: exit 0
-
-Diagnóstico F+G (saída completa do rails runner):
-```
-time="2026-12-22T00:39:42Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
-DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
-FG_DIAGNOSTICO=INICIO
-FG_CENARIO=user_id=6 report_id=1 report_type=pdf recommendations=5
-FG_REC[0]=wine_id=61 name="Nikki Barton" grape_type="Cabernet Sauvignon" region="Piedmont" price=97.0 rating=3.5 score=74.18 reason="Matches your preferred grape type"
-FG_REC[1]=wine_id=64 name="Amb. Danita Davis" grape_type="Cabernet Sauvignon" region="Douro Valley" price=76.0 rating=3.3 score=71.84 reason="Matches your preferred grape type"
-FG_REC[2]=wine_id=62 name="Quintin Christiansen" grape_type="Cabernet Franc" region="Oregon" price=92.0 rating=3.8 score=63.17 reason="Matches your preferred grape type"
-FG_REC[3]=wine_id=60 name="Shayne Donnelly" grape_type="Pinot Grigio" region="Champagne" price=42.0 rating=4.3 score=60.75 reason="Matches your preferred grape type"
-FG_REC[4]=wine_id=63 name="Raymundo Torphy" grape_type="Pinot Noir" region="Napa Valley" price=104.0 rating=3.1 score=51.47 reason="Matches your preferred grape type"
-FG_FASE=JOB_PERFORM_COMPLETO:INICIO
-FG_FASE=JOB_PERFORM_COMPLETO:OK
-FG_JOB_RESULTADO=status=failed file_path=nil deliveries_delta=1
-FG_JOB_ULTIMO_EMAIL=to=ellsworth.greenholt@bergstrom.example subject="Report Generation Failed"
-FG_FASE=EXPORT_AS_PDF:INICIO
-FG_FASE=EXPORT_AS_PDF:OK
-FG_EXPORT_CLASSE=Prawn::Document
-FG_FASE=RENDER:INICIO
-FG_FASE=RENDER:OK
-FG_RENDER_BYTES=16933 encoding=ASCII-8BIT prefixo="%PDF-1.3"
-FG_FASE=FILE_WRITE:INICIO
-FG_EXCECAO_FASE=FILE_WRITE
-FG_EXCECAO_CLASSE=Encoding::UndefinedConversionError
-FG_EXCECAO_MENSAGEM="\xFF" from ASCII-8BIT to UTF-8
-FG_BACKTRACE[0]=/tmp/diagnostico-etapa2.rb:89:in `write'
-FG_BACKTRACE[1]=/tmp/diagnostico-etapa2.rb:89:in `block (2 levels) in <main>'
-FG_BACKTRACE[2]=/tmp/diagnostico-etapa2.rb:39:in `fg_phase'
-FG_BACKTRACE[3]=/tmp/diagnostico-etapa2.rb:89:in `block in <main>'
-FG_BACKTRACE[4]=/usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/connection_adapters/abstract/transaction.rb:535:in `block in within_new_transaction'
-FG_BACKTRACE[5]=/usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/concurrency/null_lock.rb:9:in `synchronize'
-FG_BACKTRACE[6]=/usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/connection_adapters/abstract/transaction.rb:532:in `within_new_transaction'
-FG_BACKTRACE[7]=/usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/connection_adapters/abstract/database_statements.rb:344:in `transaction'
-FG_BACKTRACE[8]=/usr/local/bundle/gems/activerecord-7.1.6/lib/active_record/transactions.rb:212:in `transaction'
-FG_BACKTRACE[9]=/tmp/diagnostico-etapa2.rb:55:in `<main>'
-FG_BACKTRACE[10]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/runner/runner_command.rb:41:in `load'
-FG_BACKTRACE[11]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/runner/runner_command.rb:41:in `block in perform'
-FG_BACKTRACE[12]=/usr/local/bundle/gems/activesupport-7.1.6/lib/active_support/execution_wrapper.rb:92:in `wrap'
-FG_BACKTRACE[13]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/commands/runner/runner_command.rb:40:in `perform'
-FG_BACKTRACE[14]=/usr/local/bundle/gems/thor-1.5.0/lib/thor/command.rb:28:in `run'
-FG_BACKTRACE[15]=/usr/local/bundle/gems/thor-1.5.0/lib/thor/invocation.rb:127:in `invoke_command'
-FG_BACKTRACE[16]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/command/base.rb:178:in `invoke_command'
-FG_BACKTRACE[17]=/usr/local/bundle/gems/thor-1.5.0/lib/thor.rb:538:in `dispatch'
-FG_BACKTRACE[18]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/command/base.rb:73:in `perform'
-FG_BACKTRACE[19]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:71:in `block in invoke'
-FG_BACKTRACE[20]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:149:in `with_argv'
-FG_BACKTRACE[21]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/command.rb:69:in `invoke'
-FG_BACKTRACE[22]=/usr/local/bundle/gems/railties-7.1.6/lib/rails/commands.rb:18:in `<main>'
-FG_BACKTRACE[23]=/usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `require'
-FG_BACKTRACE[24]=/usr/local/lib/ruby/3.3.0/bundled_gems.rb:74:in `block (2 levels) in replace_require'
-FG_BACKTRACE[25]=/usr/local/bundle/gems/bootsnap-1.27.0/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in `require'
-FG_BACKTRACE[26]=bin/rails:4:in `<main>'
-FG_DIAGNOSTICO=FIM (transação revertida)
 ```
 - Boot do servidor + GET /health: HTTP 200
 
 Log do boot/HTTP:
 ```
-time="2026-12-22T00:39:44Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-22T03:01:07Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-22T00:39:46.864Z"}
+{"status":"ok","timestamp":"2026-12-22T03:01:09.774Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -166,7 +91,7 @@ Puma starting in single mode...
 *  Min threads: 5
 *  Max threads: 5
 *  Environment: test
-*          PID: 92
+*          PID: 107
 * Listening on http://0.0.0.0:3000
 Use Ctrl-C to stop
 --- puma: últimas 20 linhas ---
@@ -181,11 +106,11 @@ Puma starting in single mode...
 *  Min threads: 5
 *  Max threads: 5
 *  Environment: test
-*          PID: 92
+*          PID: 107
 * Listening on http://0.0.0.0:3000
 Use Ctrl-C to stop
 ```
-- RSpec (spec/): exit 1 — 91 examples, 9 failures
+- RSpec (spec/): exit 1 — 91 examples, 2 failures
 
 RSpec — trecho decisivo (anúncio da exceção):
 ```
@@ -196,38 +121,45 @@ RSpec — trecho decisivo (anúncio da exceção):
          GenerateReportJob.new.perform(report.id)
        }.to change { report.reload.status }.to('completed')
 
-       expected `report.reload.status` to have changed to "completed", but is now "failed"
+       expected `report.reload.status` to have changed to "completed", but did not change
      # ./spec/jobs/generate_report_job_spec.rb:24:in `block (3 levels) in <main>'
 
-  2) GenerateReportJob#perform when report type is PDF generates PDF file
-     Failure/Error:
-       expect {
-         GenerateReportJob.new.perform(report.id)
-       }.to change { report.reload.file_path }.from(nil)
+  2) User validations is expected to validate that :email is case-insensitively unique
+     Failure/Error: it { should validate_uniqueness_of(:email).case_insensitive }
 
-       expected `report.reload.file_path` to have changed from nil, but did not change
-     # ./spec/jobs/generate_report_job_spec.rb:53:in `block (4 levels) in <main>'
+     Shoulda::Matchers::ActiveRecord::ValidateUniquenessOfMatcher::ExistingRecordInvalid:
+       validate_uniqueness_of works by matching a new record against an
+       existing record. If there is no existing record, it will create one
+       using the record you provide.
 
-  3) Report validations is expected to validate that :report_type is either ‹"pdf"› or ‹"csv"›
-     Failure/Error: it { should validate_inclusion_of(:report_type).in_array(%w(pdf csv)) }
+       While doing this, the following error was raised:
 
-       Expected Report to validate that :report_type is either ‹"pdf"› or
-       ‹"csv"›, but this could not be proved.
-         After setting :report_type to ‹"Shoulda::Matchers::ExampleClass"›, the
-         matcher expected the Report to be invalid and to produce the
-         validation error "is not included in the list" on :report_type. The
-         record was indeed invalid, but it produced these validation errors
-         instead:
+         PG::NotNullViolation: ERROR:  null value in column "email" of relation "users" violates not-null constraint
+         DETAIL:  Failing row contains (38, null, null, null, null, null, null, null, {"regions": [], "max_price": 200, "min_rating": 3.0, "grape_type..., null, null, null, 2026-12-22 03:01:12.355795, 2026-12-22 03:01:12.355795, f).
 
-         * user: ["must exist"]
-         * user_id: ["can't be blank"]
-         * report_type: ["Shoulda::Matchers::ExampleClass is not a valid report
+       The best way to fix this is to provide the matcher with a record where
+       any required attributes are filled in with valid values beforehand.
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:609:in `rescue in create_existing_record'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:604:in `create_existing_record'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:595:in `find_or_create_existing_record'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:585:in `existing_record'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:976:in `existing_value_read'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:736:in `matches_uniqueness_without_scopes?'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:380:in `matches?'
+     # ./spec/models/user_spec.rb:7:in `block (3 levels) in <main>'
 ```
 
 Últimas linhas do RSpec:
 ```
-       (compared using ==)
-     # ./spec/models/wine_spec.rb:69:in `block (3 levels) in <main>'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:736:in `matches_uniqueness_without_scopes?'
+     # /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:380:in `matches?'
+     # ./spec/models/user_spec.rb:7:in `block (3 levels) in <main>'
+     # ------------------
+     # --- Caused by: ---
+     # PG::NotNullViolation:
+     #   ERROR:  null value in column "email" of relation "users" violates not-null constraint
+     #   DETAIL:  Failing row contains (38, null, null, null, null, null, null, null, {"regions": [], "max_price": 200, "min_rating": 3.0, "grape_type..., null, null, null, 2026-12-22 03:01:12.355795, 2026-12-22 03:01:12.355795, f).
+     #   /usr/local/bundle/gems/shoulda-matchers-6.5.0/lib/shoulda/matchers/active_record/validate_uniqueness_of_matcher.rb:606:in `block in create_existing_record'
 
 Deprecation Warnings:
 
@@ -241,23 +173,46 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 1.76 seconds (files took 1.37 seconds to load)
-91 examples, 9 failures
+Finished in 1.55 seconds (files took 0.96015 seconds to load)
+91 examples, 2 failures
 
 Failed examples:
 
 rspec ./spec/jobs/generate_report_job_spec.rb:23 # GenerateReportJob#perform updates report status to processing
-rspec ./spec/jobs/generate_report_job_spec.rb:52 # GenerateReportJob#perform when report type is PDF generates PDF file
-rspec ./spec/models/report_spec.rb:10 # Report validations is expected to validate that :report_type is either ‹"pdf"› or ‹"csv"›
-rspec ./spec/models/report_spec.rb:51 # Report#recommendations_data orders recommendations by score descending
-rspec ./spec/models/user_spec.rb:7 # User validations is expected to validate that :email is case-sensitively unique
-rspec ./spec/models/wine_spec.rb:21 # Wine.by_price_range returns wines within price range
-rspec ./spec/models/wine_spec.rb:34 # Wine.by_grape_type returns wines by grape type
-rspec ./spec/models/wine_spec.rb:61 # Wine.search searches by name
-rspec ./spec/models/wine_spec.rb:67 # Wine.search searches by region
+rspec ./spec/models/user_spec.rb:7 # User validations is expected to validate that :email is case-insensitively unique
 
 ```
-- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 1 — 91 examples, 9 failures — `prova/rspec-falhas.json` gravado (34076 bytes).
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 1 — 91 examples, 3 failures — `prova/rspec-falhas.json` gravado (36750 bytes).
 - `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
+- Smoke (Etapa 6) — criação do usuário/wine de smoke: exit 0
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 9 failures). Diagnóstico nos logs acima.**
+Criação dos dados do smoke:
+```
+time="2026-12-22T03:01:16Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
+DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
+SMOKE_USER_ID=119
+SMOKE_WINE_ID=478
+```
+- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit 143 (status por fluxo no log abaixo)
+
+Smoke — status por fluxo:
+```
+time="2026-12-22T03:01:17Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+SMOKE_UP=500
+SMOKE_HEALTH=200
+SMOKE_RAIZ_SEM_SESSAO=302
+SMOKE_LOGIN_PAGINA=500
+SMOKE_LOGIN_POST=302
+SMOKE_RAIZ=500
+SMOKE_WINES_INDEX=500
+SMOKE_WINE_SHOW=500
+--- puma do smoke: últimas 15 linhas ---
+=> Booting Puma
+=> Rails 7.1.6 application starting in test 
+=> Run `bin/rails server --help` for more startup options
+A server is already running (pid: 107, file: /app/tmp/pids/server.pid).
+Exiting
+```
+
+**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=1 (91 examples, 2 failures). Diagnóstico nos logs acima.**
