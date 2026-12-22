@@ -234,6 +234,29 @@
 # resíduo F+G 2→0, N2 1→0, N4 1→0, N5 1→0 — total 9→0 (91/91).
 # CONTENÇÃO (regra dura dele): qualquer desvio da previsão para a
 # corrida e devolve o inventário por exemplo, sem lote improvisado.
+# Run #24 (22/12/2026): FASE 1 da execução do plano da leitura de
+# arquitetura (APROVADO por ele em 22/12/2026 ~09:07) — SÓ MEDIÇÃO,
+# nenhum arquivo de app ou de spec muda nesta run. A harness ganha:
+# (i) o passo 3a-quinquies, diagnóstico D1 (prova/diagnostico-d1.rb,
+# transação revertida): a conferência instrumentada do estado do
+# GenerateReportJob ANTES da correção do factory — previsão registrada
+# no plano: status pós-perform 'completed' + subject "Your Wine Report
+# is Ready for Download!" + 1 delivery; (ii) o passo 3c-ter, protocolo
+# de reexecuções contadas do D3 (3 execuções de
+# spec/mailers/recommendation_mailer_spec.rb:22, placar gravado sem
+# veredito — linha de base da intermitência); (iii) o D4: o servidor do
+# 3b sobe com pidfile explícito e passa a ser encerrado PELO PIDFILE
+# (sai o pkill -f "rails server", que não casava o título do processo
+# Puma), e o smoke do 3d é ISOLADO — servidor próprio com pidfile
+# próprio (tmp/pids/smoke.pid) e porta própria (3001), encerrado pelo
+# pidfile — com a captura da primeira exceção anunciada no log do Puma
+# do smoke (a nomeação dos 500s do D4) e três sondas novas:
+# SMOKE_WINE_ROUTES e SMOKE_RECOMMENDATIONS (GET com sessão, pros
+# colaterais 7 e 8) e SMOKE_TURBO_SIGN_OUT (presença de
+# data-turbo-method="delete" no corpo da raiz com sessão, pro
+# colateral 6). Previsões nominais desta run no registro (plano das
+# Runs #24/#25 em demos-ampliacao-progresso.md). As CORREÇÕES (D1–D4 +
+# colaterais) só entram na Run #25, no que esta medição confirmar.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -398,9 +421,37 @@ echo "- Defesa H (Run #23) — 4 exemplos isolados contra o banco limpo (spec/mo
   echo '```'
 } >> "$RES"
 
+# --- 3a-quinquies. Diagnóstico D1 (Run #24): conferência do estado do job ---
+# Conferência instrumentada do item D1 do plano aprovado, ANTES de
+# qualquer correção: o script prova/diagnostico-d1.rb monta o cenário
+# do exemplo generate_report_job_spec.rb:23 (report pelo factory, que
+# hoje nasce 'completed'), roda o GenerateReportJob de verdade em
+# transação revertida e imprime status pós-perform, subject do e-mail
+# e delta de deliveries. Previsão registrada no plano: status
+# 'completed' + subject "Your Wine Report is Ready for Download!" +
+# delta 1. Se desmentir, o item muda de camada e volta pra decisão.
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner prova/diagnostico-d1.rb' > prova/logs/diagnostico-d1.log 2>&1
+D1_EXIT=$?
+echo "- Diagnóstico D1 (Run #24) — conferência instrumentada do estado do GenerateReportJob: exit $D1_EXIT" >> "$RES"
+{
+  echo
+  echo "Diagnóstico D1 — linhas D1_ (cenário, status pós-perform, subject, deliveries):"
+  echo '```'
+  if grep -q '^D1_' prova/logs/diagnostico-d1.log; then
+    grep '^D1_' prova/logs/diagnostico-d1.log
+  else
+    cat prova/logs/diagnostico-d1.log
+  fi
+  echo '```'
+} >> "$RES"
+if [ "$D1_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/diagnostico-d1.log "Diagnóstico D1"
+fi
+
 # --- 3b. Boot + HTTP ----------------------------------------------------------
 $COMPOSE_PROVA exec -T prova bash -c '
-  (bundle exec rails server -p 3000 -b 0.0.0.0 > /tmp/puma.log 2>&1 &)
+  mkdir -p tmp/pids && rm -f tmp/pids/server.pid
+  (bundle exec rails server -p 3000 -b 0.0.0.0 -P tmp/pids/server.pid > /tmp/puma.log 2>&1 &)
   code=000
   for i in $(seq 1 40); do
     # Correção da Run #1: o "-w" já imprime 000 quando a conexão falha; o
@@ -419,8 +470,17 @@ $COMPOSE_PROVA exec -T prova bash -c '
   head -n 40 /tmp/puma.log
   echo "--- puma: últimas 20 linhas ---"
   tail -n 20 /tmp/puma.log
-  pkill -f "rails server" || true
-  pkill -f puma || true
+  # D4 (Run #24): o servidor do 3b é encerrado PELO PIDFILE — o antigo
+  # pkill -f "rails server" não casava o título do processo Puma
+  # ("puma … [WineRecommender]") e o servidor ficava de pé, colidindo
+  # com o smoke do 3d (a colisão medida na Run #23).
+  if [ -f tmp/pids/server.pid ]; then
+    kill "$(cat tmp/pids/server.pid)" 2>/dev/null || true
+    sleep 2
+    echo "SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=sim"
+  else
+    echo "SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=pidfile-ausente"
+  fi
 ' > prova/logs/http.log 2>&1
 HTTP_STATUS=$(grep -o 'HTTP_STATUS=[0-9]*' prova/logs/http.log | tail -1 | cut -d= -f2)
 HTTP_STATUS=${HTTP_STATUS:-sem-resposta}
@@ -467,6 +527,22 @@ else
   echo "- Mapa de falhas do RSpec: a geração/cópia do JSON falhou (execução JSON exit $RSPEC_JSON_EXIT) — ver artefato de logs (rspec-json.log/rspec-json-cp.log)." >> "$RES"
 fi
 
+# --- 3c-ter. Protocolo de reexecuções contadas do D3 (Run #24) ---------------
+# O mailer_spec:22 é intermitente por mecanismo medido (Faker sem
+# semente × escaping HTML do nome): pela regra dele, um vermelho
+# sozinho não condena e um verde sozinho não prova — o veredito sobre
+# o exemplo anda com REEXECUÇÕES CONTADAS. Nesta run (Fase 1, sem a
+# correção do D3), as 3 execuções são a LINHA DE BASE da intermitência:
+# cada uma grava o seu placar no resultado, sem veredito. Na Run #25
+# (com a correção), o mesmo passo acompanha o veredito do item.
+for n in 1 2 3; do
+  $COMPOSE_PROVA exec -T prova bash -c 'bundle exec rspec spec/mailers/recommendation_mailer_spec.rb:22 --format progress' > "prova/logs/mailer-reexec-$n.log" 2>&1
+  REX_EXIT=$?
+  REX_SUMMARY=$(grep -E '^[0-9]+ examples?, ' "prova/logs/mailer-reexec-$n.log" | tail -1)
+  REX_SUMMARY=${REX_SUMMARY:-resumo não encontrado no log}
+  echo "- Protocolo D3 (Run #24) — reexecução $n de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit $REX_EXIT — $REX_SUMMARY" >> "$RES"
+done
+
 # --- 3d. Smoke dos fluxos principais (Etapa 6 — fechamento, Run #23) --------
 # Um request por fluxo principal contra o app de prova, DEPOIS da suíte
 # (os dados de smoke nascem aqui e não contaminam nenhum exemplo): um
@@ -476,6 +552,17 @@ fi
 # wines, show do wine). O /up entra como medido: este app NÃO define a
 # rota /up em config/routes.rb (a saúde dele é o /health do passo 3b) —
 # o status dele fica registrado como vier, sem correção fora do lote.
+# Run #24 (D4 do plano aprovado): o smoke é ISOLADO — servidor próprio
+# com pidfile próprio (tmp/pids/smoke.pid) e porta própria (3001),
+# encerrado pelo pidfile; o 3b também passou a morrer pelo pidfile
+# dele. Some a colisão da Run #23 ("A server is already running
+# (pid: 107)", exit 143) e os status passam a ser medidos contra o
+# servidor do próprio smoke. O passo também grava a PRIMEIRA exceção
+# anunciada no log do Puma do smoke (a nomeação dos 500s do D4) e três
+# sondas dos colaterais aprovados: SMOKE_WINE_ROUTES (colateral 7,
+# scope recent), SMOKE_RECOMMENDATIONS (colateral 8, average nil) e
+# SMOKE_TURBO_SIGN_OUT (colateral 6, data-turbo-method="delete" no
+# corpo da raiz com sessão).
 $COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "u = User.create!(name: %q{Smoke Prova}, email: %q{smoke@prova.local}, password: %q{smoke-pass-123}, password_confirmation: %q{smoke-pass-123}); w = Wine.create!(name: %q{Vinho Smoke Prova}, price: 42, rating: 4, grape_type: %q{Merlot}, region: %q{Bordeaux}); puts \"SMOKE_USER_ID=#{u.id}\"; puts \"SMOKE_WINE_ID=#{w.id}\""' > prova/logs/smoke-dados.log 2>&1
 SMOKE_DADOS_EXIT=$?
 echo "- Smoke (Etapa 6) — criação do usuário/wine de smoke: exit $SMOKE_DADOS_EXIT" >> "$RES"
@@ -485,34 +572,56 @@ if [ "$SMOKE_DADOS_EXIT" -ne 0 ]; then
 fi
 
 $COMPOSE_PROVA exec -T prova bash -c '
-  (bundle exec rails server -p 3000 -b 0.0.0.0 > /tmp/puma-smoke.log 2>&1 &)
+  mkdir -p tmp/pids && rm -f tmp/pids/smoke.pid
+  (bundle exec rails server -p 3001 -b 0.0.0.0 -P tmp/pids/smoke.pid > /tmp/puma-smoke.log 2>&1 &)
   code=000
   for i in $(seq 1 40); do
-    code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health || true)
+    code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/health || true)
     code=${code:-000}
     [ "$code" != "000" ] && break
     sleep 2
   done
+  echo "SMOKE_BOOT_PROPRIO_HEALTH=$code"
   JAR=/tmp/smoke-cookies.txt
   rm -f $JAR
-  echo "SMOKE_UP=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/up || true)"
-  echo "SMOKE_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health || true)"
-  echo "SMOKE_RAIZ_SEM_SESSAO=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true)"
-  echo "SMOKE_LOGIN_PAGINA=$(curl -s -o /tmp/smoke-login.html -w "%{http_code}" -c $JAR http://localhost:3000/users/sign_in || true)"
+  echo "SMOKE_UP=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/up || true)"
+  echo "SMOKE_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/health || true)"
+  echo "SMOKE_RAIZ_SEM_SESSAO=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/ || true)"
+  echo "SMOKE_LOGIN_PAGINA=$(curl -s -o /tmp/smoke-login.html -w "%{http_code}" -c $JAR http://localhost:3001/users/sign_in || true)"
   TOKEN=$(grep -o "authenticity_token\" value=\"[^\"]*\"" /tmp/smoke-login.html | head -1 | cut -d "\"" -f 3)
-  echo "SMOKE_LOGIN_POST=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR -c $JAR -X POST http://localhost:3000/users/sign_in --data-urlencode "authenticity_token=$TOKEN" --data-urlencode "user[email]=smoke@prova.local" --data-urlencode "user[password]=smoke-pass-123" || true)"
+  echo "SMOKE_LOGIN_POST=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR -c $JAR -X POST http://localhost:3001/users/sign_in --data-urlencode "authenticity_token=$TOKEN" --data-urlencode "user[email]=smoke@prova.local" --data-urlencode "user[password]=smoke-pass-123" || true)"
   WID=$(bundle exec rails runner "puts Wine.order(:id).last&.id" 2>/dev/null | tail -1)
-  echo "SMOKE_RAIZ=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/ || true)"
-  echo "SMOKE_WINES_INDEX=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/wines || true)"
+  echo "SMOKE_RAIZ=$(curl -s -o /tmp/smoke-raiz.html -w "%{http_code}" -b $JAR http://localhost:3001/ || true)"
+  echo "SMOKE_WINES_INDEX=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3001/wines || true)"
   if [ -n "$WID" ]; then
-    echo "SMOKE_WINE_SHOW=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/wines/$WID || true)"
+    echo "SMOKE_WINE_SHOW=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3001/wines/$WID || true)"
   else
     echo "SMOKE_WINE_SHOW=SEM_WINE"
   fi
+  echo "SMOKE_WINE_ROUTES=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3001/wine_routes || true)"
+  echo "SMOKE_RECOMMENDATIONS=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3001/recommendations || true)"
+  if grep -q "data-turbo-method=\"delete\"" /tmp/smoke-raiz.html 2>/dev/null; then
+    echo "SMOKE_TURBO_SIGN_OUT=presente"
+  else
+    echo "SMOKE_TURBO_SIGN_OUT=ausente"
+  fi
+  echo "--- puma do smoke: primeira exceção anunciada (nomeação dos 500s, D4) ---"
+  INI=$(grep -n -m 1 -E "Completed 500|[A-Za-z_:]+(Error|Exception)\b" /tmp/puma-smoke.log | cut -d: -f1)
+  if [ -n "$INI" ]; then
+    DE=$(( INI > 4 ? INI - 4 : 1 ))
+    sed -n "${DE},$(( INI + 30 ))p" /tmp/puma-smoke.log
+  else
+    echo "(nenhuma exceção localizada no log do smoke)"
+  fi
   echo "--- puma do smoke: últimas 15 linhas ---"
   tail -n 15 /tmp/puma-smoke.log
-  pkill -f "rails server" || true
-  pkill -f puma || true
+  if [ -f tmp/pids/smoke.pid ]; then
+    kill "$(cat tmp/pids/smoke.pid)" 2>/dev/null || true
+    sleep 2
+    echo "SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=sim"
+  else
+    echo "SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=pidfile-ausente"
+  fi
 ' > prova/logs/smoke.log 2>&1
 SMOKE_EXIT=$?
 echo "- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit $SMOKE_EXIT (status por fluxo no log abaixo)" >> "$RES"
