@@ -203,6 +203,37 @@
 # File.write, update e mailer), imprimindo classe, mensagem e backtrace
 # da exceção que o perform resgata e engole. Os dois diagnósticos vão
 # pro prova/resultado.md, commitado pelo passo final do workflow.
+# Run #23 (21/12/2026): ETAPAS 3+6 da sequência aprovada da Protocolo —
+# CORREÇÕES POR MECANISMO + FECHAMENTO, sob aprovação CONDICIONADA dele
+# ("so se tiver plano e conteção de erros"): o plano desta corrida, com a
+# previsão nominal por correção e a regra de contenção, foi escrito no
+# registro ANTES dos pushes. O app/spec muda no commit 55789949 da
+# master, espelhado nesta branch: (resíduo F+G) a escrita do PDF no
+# GenerateReportJob vira File.binwrite — o File.write em modo texto
+# levantava Encoding::UndefinedConversionError sobre a string binária
+# (ASCII-8BIT) do render do Prawn, exceção que o rescue engolia (medido
+# na Run #22); a linha do CSV fica intacta. (N2) o matcher de inclusão de
+# report_spec ganha .with_message(/is not a valid report type/) — a
+# mensagem-regra que o model declara. (N4) o setup do exemplo de
+# ordenação cria as recommendations com scores individuais (50/75/25) —
+# o exemplo morria no setup (Array na coluna float) e nunca chamava
+# recommendations_data. (N5) o matcher de unicidade de user_spec ganha
+# .case_insensitive — a regra efetiva do app (Devise
+# case_insensitive_keys). E a HARNESS muda de comportamento DE VERDADE:
+# o passo 3a-ter vira a defesa permanente do H (contagem pós-prepare,
+# momento 1 = os 50 seeds que o db:prepare carrega — mecanismo do H
+# CONFIRMADO na Run #22), o novo passo 3a-quater recria o banco de teste
+# SÓ DO SCHEMA (a correção do H por mecanismo: a suíte roda sobre o
+# banco limpo; o prepare segue como prova, com a impressão digital do
+# mecanismo) e imprime a contagem de entrada da suíte (momento 2,
+# esperado 0), os 4 isolados do H rodam contra o banco limpo, e o novo
+# passo 3d é o SMOKE da Etapa 6 (um request por fluxo principal, com
+# sessão Devise de verdade). O diagnóstico da Etapa 2
+# (prova/diagnostico-etapa2.rb) se aposenta — cumpriu o papel; o arquivo
+# fica na branch como registro. Previsão nominal registrada: H 4→0,
+# resíduo F+G 2→0, N2 1→0, N4 1→0, N5 1→0 — total 9→0 (91/91).
+# CONTENÇÃO (regra dura dele): qualquer desvio da previsão para a
+# corrida e devolve o inventário por exemplo, sem lote improvisado.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -306,50 +337,66 @@ else
   echo "- \`db/schema.rb\`: db:prepare NÃO ficou verde (exit $DB_EXIT) — schema não gerado nesta execução. Item 16 segue pendente." >> "$RES"
 fi
 
-# --- 3a-ter. Medição da Etapa 2 (Run #22): H + resíduo F+G -------------------
-# Diagnóstico puro, depois do db:prepare e antes do boot/suíte. Nenhum
-# arquivo do app e nenhum spec é alterado: o H é medido (contagem de
-# entrada + 4 exemplos isolados com seed registrada) e o caminho PDF do
-# GenerateReportJob é instrumentado por um script de diagnóstico que
-# roda FORA do rescue do job (prova/diagnostico-etapa2.rb), pra exceção
-# que o perform engole nascer impressa no resultado.
+# --- 3a-ter. Defesa permanente do H (Run #23): contagens nos dois momentos --
+# A Etapa 2 (Run #22) CONFIRMOU por medição o mecanismo do H: o
+# db:prepare (passo 3a) semeia o banco de teste com os 50 wines do
+# db/seeds.rb (sem guarda de ambiente) e os 4 exemplos de escopo do
+# wine_spec contavam a tabela semeada. Correção da Etapa 3 NA CAMADA DA
+# HARNESS (os seeds são dado de desenvolvimento por desenho; nenhum
+# arquivo do app muda por este mecanismo): o prepare segue rodando como
+# prova — verde e com os 50 seeds, a impressão digital do mecanismo — e
+# a suíte passa a rodar sobre o banco de teste RECRIADO SÓ DO SCHEMA
+# (passo 3a-quater, depois do prepare e da captura do schema). Este
+# passo vira defesa permanente: imprime a contagem de wines nos dois
+# momentos (pós-prepare = 50; entrada da suíte = 0) e roda os 4 exemplos
+# do H isolados contra o banco limpo. O diagnóstico F+G da Etapa 2
+# cumpriu o papel — a exceção que o job engolia foi nomeada
+# (Encoding::UndefinedConversionError no File.write texto sobre a string
+# binária do render do Prawn) e corrigida no app nesta rodada
+# (File.binwrite no caminho PDF) — e não roda mais aqui; o script
+# prova/diagnostico-etapa2.rb fica na branch como registro da medição.
 H_SEED=20261221
-$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "puts \"ENTRADA_WINES_TOTAL=#{Wine.count}\"; puts \"ENTRADA_PRECO_40_80=#{Wine.by_price_range(40, 80).count}\"; puts \"ENTRADA_UVA_CABERNET_SAUVIGNON=#{Wine.by_grape_type(%q{Cabernet Sauvignon}).count}\"; puts \"ENTRADA_SEARCH_CHATEAU=#{Wine.search(%q{Château}).count}\"; puts \"ENTRADA_SEARCH_BORDEAUX=#{Wine.search(%q{Bordeaux}).count}\""' > prova/logs/medicao-h-entrada.log 2>&1
-H_COUNT_EXIT=$?
-echo "- Medição H (Run #22) — contagem de entrada após o \`db:prepare\`: exit $H_COUNT_EXIT (seed do RSpec dos isolados: $H_SEED)" >> "$RES"
-{ echo; echo "Contagem de entrada do H (banco de teste recém-preparado):"; echo '```'; cat prova/logs/medicao-h-entrada.log; echo '```'; } >> "$RES"
-if [ "$H_COUNT_EXIT" -ne 0 ]; then
-  trecho_excecao prova/logs/medicao-h-entrada.log "Medição H (contagem de entrada)"
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "puts \"ENTRADA_POS_PREPARE_WINES_TOTAL=#{Wine.count}\"; puts \"ENTRADA_POS_PREPARE_PRECO_40_80=#{Wine.by_price_range(40, 80).count}\"; puts \"ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=#{Wine.by_grape_type(%q{Cabernet Sauvignon}).count}\"; puts \"ENTRADA_POS_PREPARE_SEARCH_CHATEAU=#{Wine.search(%q{Château}).count}\"; puts \"ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=#{Wine.search(%q{Bordeaux}).count}\""' > prova/logs/defesa-h-pos-prepare.log 2>&1
+H_PRE_EXIT=$?
+echo "- Defesa H (Run #23) — contagem pós-\`db:prepare\` (momento 1, com os seeds do prepare): exit $H_PRE_EXIT" >> "$RES"
+{ echo; echo "Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):"; echo '```'; cat prova/logs/defesa-h-pos-prepare.log; echo '```'; } >> "$RES"
+if [ "$H_PRE_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/defesa-h-pos-prepare.log "Defesa H (contagem pós-prepare)"
 fi
 
-$COMPOSE_PROVA exec -T prova bash -c "bundle exec rspec spec/models/wine_spec.rb:21 spec/models/wine_spec.rb:34 spec/models/wine_spec.rb:61 spec/models/wine_spec.rb:67 --seed $H_SEED --format documentation" > prova/logs/medicao-h-isolados.log 2>&1
+# --- 3a-quater. Banco de teste recriado só do schema (correção do H) ---------
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails db:drop db:create db:schema:load' > prova/logs/db-recria-schema.log 2>&1
+RECRIA_EXIT=$?
+echo "- Banco de teste recriado só do schema (\`db:drop db:create db:schema:load\`, depois do prepare e da captura do schema): exit $RECRIA_EXIT" >> "$RES"
+if [ "$RECRIA_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/db-recria-schema.log "Recriação do banco só do schema"
+  { echo; echo "Últimas linhas da recriação do banco:"; echo '```'; tail -n 15 prova/logs/db-recria-schema.log; echo '```'; } >> "$RES"
+fi
+
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "puts \"ENTRADA_SUITE_WINES_TOTAL=#{Wine.count}\"; puts \"ENTRADA_SUITE_PRECO_40_80=#{Wine.by_price_range(40, 80).count}\"; puts \"ENTRADA_SUITE_UVA_CABERNET_SAUVIGNON=#{Wine.by_grape_type(%q{Cabernet Sauvignon}).count}\"; puts \"ENTRADA_SUITE_SEARCH_CHATEAU=#{Wine.search(%q{Château}).count}\"; puts \"ENTRADA_SUITE_SEARCH_BORDEAUX=#{Wine.search(%q{Bordeaux}).count}\""' > prova/logs/defesa-h-entrada-suite.log 2>&1
+H_COUNT_EXIT=$?
+echo "- Defesa H (Run #23) — contagem de entrada da suíte (momento 2, banco só do schema): exit $H_COUNT_EXIT (seed do RSpec dos isolados: $H_SEED)" >> "$RES"
+{ echo; echo "Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):"; echo '```'; cat prova/logs/defesa-h-entrada-suite.log; echo '```'; } >> "$RES"
+if [ "$H_COUNT_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/defesa-h-entrada-suite.log "Defesa H (contagem de entrada da suíte)"
+fi
+
+$COMPOSE_PROVA exec -T prova bash -c "bundle exec rspec spec/models/wine_spec.rb:21 spec/models/wine_spec.rb:34 spec/models/wine_spec.rb:61 spec/models/wine_spec.rb:67 --seed $H_SEED --format documentation" > prova/logs/defesa-h-isolados.log 2>&1
 H_ISO_EXIT=$?
-H_ISO_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/medicao-h-isolados.log | tail -1)
+H_ISO_SUMMARY=$(grep -E '^[0-9]+ examples?, ' prova/logs/defesa-h-isolados.log | tail -1)
 H_ISO_SUMMARY=${H_ISO_SUMMARY:-resumo não encontrado no log}
-echo "- Medição H (Run #22) — 4 exemplos isolados (spec/models/wine_spec.rb:21/:34/:61/:67, --seed $H_SEED): exit $H_ISO_EXIT — $H_ISO_SUMMARY" >> "$RES"
+echo "- Defesa H (Run #23) — 4 exemplos isolados contra o banco limpo (spec/models/wine_spec.rb:21/:34/:61/:67, --seed $H_SEED): exit $H_ISO_EXIT — $H_ISO_SUMMARY" >> "$RES"
 {
   echo
-  echo "Falhas/resumo dos 4 exemplos isolados do H:"
+  echo "Falhas/resumo dos 4 exemplos isolados do H (banco limpo):"
   echo '```'
-  if grep -q '^Failures:' prova/logs/medicao-h-isolados.log; then
-    sed -n '/^Failures:/,$p' prova/logs/medicao-h-isolados.log
+  if grep -q '^Failures:' prova/logs/defesa-h-isolados.log; then
+    sed -n '/^Failures:/,$p' prova/logs/defesa-h-isolados.log
   else
-    tail -n 30 prova/logs/medicao-h-isolados.log
+    tail -n 30 prova/logs/defesa-h-isolados.log
   fi
   echo '```'
 } >> "$RES"
-
-$COMPOSE_PROVA exec -T prova bash -c 'cat > /tmp/diagnostico-etapa2.rb' < prova/diagnostico-etapa2.rb > prova/logs/medicao-fg-copia.log 2>&1
-FG_COPIA_EXIT=$?
-if [ "$FG_COPIA_EXIT" -eq 0 ]; then
-  $COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner /tmp/diagnostico-etapa2.rb' > prova/logs/medicao-fg.log 2>&1
-  FG_EXIT=$?
-else
-  FG_EXIT=$FG_COPIA_EXIT
-  cp prova/logs/medicao-fg-copia.log prova/logs/medicao-fg.log
-fi
-echo "- Medição F+G (Run #22) — diagnóstico do caminho PDF do GenerateReportJob fora do rescue: exit $FG_EXIT" >> "$RES"
-{ echo; echo "Diagnóstico F+G (saída completa do rails runner):"; echo '```'; cat prova/logs/medicao-fg.log; echo '```'; } >> "$RES"
 
 # --- 3b. Boot + HTTP ----------------------------------------------------------
 $COMPOSE_PROVA exec -T prova bash -c '
@@ -419,6 +466,57 @@ if $COMPOSE_PROVA cp prova:/tmp/rspec-falhas.json prova/rspec-falhas.json > prov
 else
   echo "- Mapa de falhas do RSpec: a geração/cópia do JSON falhou (execução JSON exit $RSPEC_JSON_EXIT) — ver artefato de logs (rspec-json.log/rspec-json-cp.log)." >> "$RES"
 fi
+
+# --- 3d. Smoke dos fluxos principais (Etapa 6 — fechamento, Run #23) --------
+# Um request por fluxo principal contra o app de prova, DEPOIS da suíte
+# (os dados de smoke nascem aqui e não contaminam nenhum exemplo): um
+# usuário e um wine criados por rails runner, o servidor sobe de novo e
+# cada fluxo grava o seu status HTTP no resultado — sem sessão (/up,
+# /health e a página de login) e com sessão Devise (raiz, index de
+# wines, show do wine). O /up entra como medido: este app NÃO define a
+# rota /up em config/routes.rb (a saúde dele é o /health do passo 3b) —
+# o status dele fica registrado como vier, sem correção fora do lote.
+$COMPOSE_PROVA exec -T prova bash -c 'bundle exec rails runner "u = User.create!(name: %q{Smoke Prova}, email: %q{smoke@prova.local}, password: %q{smoke-pass-123}, password_confirmation: %q{smoke-pass-123}); w = Wine.create!(name: %q{Vinho Smoke Prova}, price: 42, rating: 4, grape_type: %q{Merlot}, region: %q{Bordeaux}); puts \"SMOKE_USER_ID=#{u.id}\"; puts \"SMOKE_WINE_ID=#{w.id}\""' > prova/logs/smoke-dados.log 2>&1
+SMOKE_DADOS_EXIT=$?
+echo "- Smoke (Etapa 6) — criação do usuário/wine de smoke: exit $SMOKE_DADOS_EXIT" >> "$RES"
+{ echo; echo "Criação dos dados do smoke:"; echo '```'; cat prova/logs/smoke-dados.log; echo '```'; } >> "$RES"
+if [ "$SMOKE_DADOS_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/smoke-dados.log "Smoke (criação dos dados)"
+fi
+
+$COMPOSE_PROVA exec -T prova bash -c '
+  (bundle exec rails server -p 3000 -b 0.0.0.0 > /tmp/puma-smoke.log 2>&1 &)
+  code=000
+  for i in $(seq 1 40); do
+    code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health || true)
+    code=${code:-000}
+    [ "$code" != "000" ] && break
+    sleep 2
+  done
+  JAR=/tmp/smoke-cookies.txt
+  rm -f $JAR
+  echo "SMOKE_UP=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/up || true)"
+  echo "SMOKE_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health || true)"
+  echo "SMOKE_RAIZ_SEM_SESSAO=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true)"
+  echo "SMOKE_LOGIN_PAGINA=$(curl -s -o /tmp/smoke-login.html -w "%{http_code}" -c $JAR http://localhost:3000/users/sign_in || true)"
+  TOKEN=$(grep -o "authenticity_token\" value=\"[^\"]*\"" /tmp/smoke-login.html | head -1 | cut -d "\"" -f 3)
+  echo "SMOKE_LOGIN_POST=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR -c $JAR -X POST http://localhost:3000/users/sign_in --data-urlencode "authenticity_token=$TOKEN" --data-urlencode "user[email]=smoke@prova.local" --data-urlencode "user[password]=smoke-pass-123" || true)"
+  WID=$(bundle exec rails runner "puts Wine.order(:id).last&.id" 2>/dev/null | tail -1)
+  echo "SMOKE_RAIZ=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/ || true)"
+  echo "SMOKE_WINES_INDEX=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/wines || true)"
+  if [ -n "$WID" ]; then
+    echo "SMOKE_WINE_SHOW=$(curl -s -o /dev/null -w "%{http_code}" -b $JAR http://localhost:3000/wines/$WID || true)"
+  else
+    echo "SMOKE_WINE_SHOW=SEM_WINE"
+  fi
+  echo "--- puma do smoke: últimas 15 linhas ---"
+  tail -n 15 /tmp/puma-smoke.log
+  pkill -f "rails server" || true
+  pkill -f puma || true
+' > prova/logs/smoke.log 2>&1
+SMOKE_EXIT=$?
+echo "- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit $SMOKE_EXIT (status por fluxo no log abaixo)" >> "$RES"
+{ echo; echo "Smoke — status por fluxo:"; echo '```'; cat prova/logs/smoke.log; echo '```'; } >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
