@@ -4,6 +4,8 @@ class WineRoute < ApplicationRecord
   validates :user_id, presence: true
   validates :name, presence: true, uniqueness: { scope: :user_id }
 
+  scope :recent, -> { order(created_at: :desc) }
+
   def self.optimize_route_for_recommendations(user, max_distance = 100)
     recommendations = user.recommendations.includes(:wine).top_scored.limit(5)
     

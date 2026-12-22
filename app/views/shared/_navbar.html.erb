@@ -30,9 +30,9 @@
               <%= current_user.email %>
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-              <li><%= link_to "Preferences", edit_user_preferences_path(current_user), class: "dropdown-item" %></li>
+              <li><%= link_to "Preferences", edit_user_preference_path(current_user), class: "dropdown-item" %></li>
               <li><hr class="dropdown-divider"></li>
-              <li><%= link_to "Sign Out", destroy_user_session_path, method: :delete, class: "dropdown-item" %></li>
+              <li><%= link_to "Sign Out", destroy_user_session_path, data: { turbo_method: :delete }, class: "dropdown-item" %></li>
             </ul>
           </li>
         <% else %>
