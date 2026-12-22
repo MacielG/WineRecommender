@@ -10,7 +10,7 @@ class GenerateReportJob
       when 'pdf'
         pdf_content = report.export_as_pdf
         filename = "recommendations_#{report.created_at.strftime('%Y%m%d')}.pdf"
-        File.write(Rails.root.join('tmp', filename), pdf_content.render)
+        File.binwrite(Rails.root.join('tmp', filename), pdf_content.render)
         report.update(file_path: filename, status: :completed)
       when 'csv'
         csv_content = report.export_as_csv

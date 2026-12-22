@@ -7,7 +7,7 @@ RSpec.describe Report, type: :model do
   describe 'validations' do
     it { should validate_presence_of(:user_id) }
     it { should validate_presence_of(:report_type) }
-    it { should validate_inclusion_of(:report_type).in_array(%w(pdf csv)) }
+    it { should validate_inclusion_of(:report_type).in_array(%w(pdf csv)).with_message(/is not a valid report type/) }
   end
 
   describe 'associations' do
@@ -49,7 +49,7 @@ RSpec.describe Report, type: :model do
     end
 
     it 'orders recommendations by score descending' do
-      recs = create_list(:recommendation, 3, user: user, score: [50, 75, 25])
+      [50, 75, 25].each { |score| create(:recommendation, user: user, score: score) }
       data = report.recommendations_data
       scores = data.map(&:score)
       expect(scores).to eq(scores.sort.reverse)
