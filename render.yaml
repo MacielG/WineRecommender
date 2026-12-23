@@ -16,6 +16,16 @@ services:
     dockerContext: .
     dockerCommand: bash bin/demo-start.sh
     healthCheckPath: /health
+    # Inicialização UMA vez, depois do primeiro deploy com sucesso
+    # (spec do Blueprint: initialDeployHook roda uma única vez por
+    # instância, feito pra seed/init): prepara o banco e semeia a demo
+    # na instância nova, FORA do caminho de boot. Este serviço nunca
+    # teve um deploy com sucesso, então o gancho dispara no primeiro
+    # deploy que ficar Live. O bin/demo-start.sh mantém um setup
+    # pós-boot idempotente como rede de garantia de todo boot (é ele
+    # que cobre migration nova em deploy seguinte, onde o gancho não
+    # roda de novo) — os dois caminhos conferem antes de criar.
+    initialDeployHook: bundle exec rails db:prepare && bundle exec rails runner bin/demo_setup.rb
     envVars:
       - key: DATABASE_URL
         sync: false
