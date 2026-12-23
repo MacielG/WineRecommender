@@ -866,6 +866,21 @@
 # segue nao nesta run — ela existe pra nomear a camada exata do
 # 422; o conserto da sonda (ou do app, se o log o incriminar) entra
 # na run seguinte com a previsão refeita.
+# Run #40 (23/12/2026): DIAGNÓSTICO 2 do 422 (só harness). A Run
+# #39 nomeou a camada com prova: o log do servidor registra
+# ActionController::InvalidAuthenticityToken pros POSTs, o token
+# extraído é real (86 caracteres) — e o JAR DE COOKIES ESTÁ VAZIO
+# depois do GET da página de login: o cookie de sessão nunca é
+# guardado pelo curl, então nenhum POST leva sessão e o token (que
+# é amarrado a ela) nunca confere. Falta um dado: o Set-Cookie cru
+# da resposta. Esta run o imprime (valor redigido, atributos
+# visíveis) e roda o controle B2 — o POST de login com o cookie
+# tirado do header da resposta, fora do jar: se entrar (302), a
+# sessão e o token estão certos e a sonda passa a carregar a
+# sessão pelo header (ou corrige o jar pelo atributo nomeado); se
+# cair em 422 também, a sessão do GET não é a que o POST consulta
+# e a investigação muda de camada. WEB_PROVAS_OK segue nao por
+# desenho nesta run.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1777,8 +1792,16 @@ done
 echo "WEB_SETUP_STATUS=$setup_status"
 
 # --- Login da conta demo -----------------------------------------------------
-SIGNIN_STATUS=$(curl -s -o /tmp/web-signin.html -w "%{http_code}" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in)
+SIGNIN_STATUS=$(curl -s -o /tmp/web-signin.html -w "%{http_code}" -D /tmp/web-signin-headers.txt -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in)
 echo "WEB_SIGNIN_STATUS=$SIGNIN_STATUS"
+# Diagnóstico da Run #40: a Run #39 provou o InvalidAuthenticityToken
+# no log do servidor e o jar de cookies VAZIO depois do GET — o
+# cookie de sessão nunca é guardado pelo curl. As duas linhas abaixo
+# mostram o Set-Cookie cru da resposta (valor redigido, atributos
+# visíveis): sem Set-Cookie, o Rails não comita sessão nesta sonda;
+# com Set-Cookie, os atributos dizem por que o curl o recusa.
+echo "WEB_SETCOOKIE=$(grep -i '^set-cookie:' /tmp/web-signin-headers.txt | sed -E 's/(set-cookie: [^=]+=)[^;]+/\1<valor>/I' | paste -sd';' -)"
+echo "WEB_JAR_BYTES=$(wc -c < "$JAR_DEMO" 2>/dev/null || echo sem-arquivo)"
 desmarca_secure "$JAR_DEMO"
 TOK=$(extrai_token /tmp/web-signin.html)
 if [ -n "$TOK" ]; then
@@ -1824,6 +1847,20 @@ LOGIN_DIRETO_STATUS=$(curl -s -o /tmp/web-login-direto.html -w "%{http_code}" -H
   --data-urlencode "user[password]=demo12345" \
   $BASE/users/sign_in)
 echo "WEB_LOGIN_DIRETO_STATUS=$LOGIN_DIRETO_STATUS"
+# Controle B2 (Run #40): o cookie de sessão tirado DO HEADER da
+# resposta do GET (não do jar) e passado como header explícito no
+# POST, com o token do form da mesma resposta. Se este entrar, a
+# sessão e o token estão certos e a camada quebrada é o jar do
+# curl; se também cair em 422, a sessão que o GET cria não é a que
+# o POST consulta.
+SESS_HDR=$(grep -i '^set-cookie:' /tmp/web-signin-headers.txt | grep -o '_wine_recommender_session=[^;]*' | head -n 1 | cut -d= -f2-)
+LOGIN_HDR_STATUS=$(curl -s -o /tmp/web-login-hdr.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "Cookie: _wine_recommender_session=$SESS_HDR" \
+  --data-urlencode "authenticity_token=$TOK" \
+  --data-urlencode "user[email]=demo@winerecommender.app" \
+  --data-urlencode "user[password]=demo12345" \
+  $BASE/users/sign_in)
+echo "WEB_LOGIN_HDR_STATUS=$LOGIN_HDR_STATUS"
+echo "WEB_LOGIN_HDR_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-login-hdr.html | head -n 1)"
 RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/)
 echo "WEB_RAIZ_STATUS=$RAIZ_STATUS"
 if grep -q "demo@winerecommender.app" /tmp/web-raiz.html; then
