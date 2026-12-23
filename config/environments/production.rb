@@ -142,9 +142,24 @@ Rails.application.configure do
   # config.logger = ActiveSupport::TaggedLogging.new(Syslog::Logger.new 'app-name')
 
   if ENV["RAILS_LOG_TO_STDOUT"].present?
-    logger           = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new(STDOUT))
+    # The formatter MUST be on the logger BEFORE the TaggedLogging wrap:
+    # TaggedLogging.new clones the logger and extends the formatter it
+    # finds at that moment (activesupport 7.1.6, tagged_logging.rb), and
+    # TaggedLogging#tagged delegates to formatter.tagged. The old order
+    # wrapped first and then replaced the formatter with
+    # config.log_formatter (a plain ::Logger::Formatter, line 138, never
+    # extended), so the logger answered to :tagged while its formatter
+    # did not — and every request that reached Rails::Rack::Logger died
+    # with "NoMethodError: undefined method 'tagged' for an instance of
+    # Logger::Formatter". Measured on Render (deploy
+    # dep-dclku9bl550s73ckb0t0, 23/12/2026): the app's Dockerfile sets
+    # RAILS_LOG_TO_STDOUT=true, Puma booted and listened, but the
+    # internal health check never got a successful response. This is
+    # the canonical order of the 7.1.6 app template (Logger.new(STDOUT)
+    # .tap { |l| l.formatter = ... } .then { |l| TaggedLogging.new(l) }).
+    logger           = ActiveSupport::Logger.new(STDOUT)
     logger.formatter = config.log_formatter
-    config.logger    = logger
+    config.logger    = ActiveSupport::TaggedLogging.new(logger)
   end
 
   # Do not dump schema after migrations.

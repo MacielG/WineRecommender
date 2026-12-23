@@ -555,6 +555,48 @@
 # errada e a rodada para com o desvio nomeado. A correção (a ordem
 # das linhas no production.rb) entra na Run #34, sob esta mesma
 # harness.
+# Run #34 (23/12/2026): CORREÇÃO do defeito nº 17 (a ordem do logger no
+# production.rb) sob a harness da Run #33. A Run #33 REPRODUZIU o
+# defeito no passo 3f em modo Render: suíte 92/92, prepare/boot/HTTP e
+# smoke de produção verdes, e o 3f com DEMO_START_ERRO_TAGGED=sim,
+# DEMO_START_HEALTH=500 (sonda com X-Forwarded-Proto, parada cedo na
+# 4ª tentativa pela varredura do log), PIDFILE=presente, processo
+# vivo e encerrado — e o log da partida com a linha idêntica à do
+# deploy do Render: 'Rack app ("GET /health" - (127.0.0.1)):
+# #<NoMethodError: undefined method 'tagged' for an instance of
+# Logger::Formatter>'. DEMO_START_OK=nao, veredito NÃO PROVADO só
+# pelo 3f — a previsão nominal da Run #33, cumprida.
+# CORREÇÃO DE LEITURA que a Run #33 mediu (fica registrada, não
+# editada na nota da #33): a nota anterior dizia que o
+# Rails::Rack::Logger fica ANTES do ActionDispatch::SSL e que até a
+# requisição sem cabeçalho morreria no tagged. Medido o contrário
+# nesse ponto: a sonda DIRETA (sem X-Forwarded-Proto) respondeu 308
+# MESMO com o defeito vivo — o SSL redireciona ANTES de o request
+# chegar ao Logger. Quem morre no tagged é o request que PASSA pelo
+# SSL (X-Forwarded-Proto: https) — que é o formato que a borda do
+# Render entrega e, pelo log do próprio deploy (a exceção repetida
+# nas batidas do health check), o formato em que o health check
+# interno chega. Os discriminadores da classe no 3f são, portanto, a
+# sonda COM cabeçalho + o DEMO_START_ERRO_TAGGED; a sonda direta
+# entra no veredito como prova de que o app RESPONDE ao hit sem
+# cabeçalho (308 do force_ssl), não como discriminadora do defeito.
+# A CORREÇÃO (nesta rodada, master + espelho): em
+# config/environments/production.rb, no ramo do
+# RAILS_LOG_TO_STDOUT, o formatter passa a ser atribuído ANTES do
+# wrap do TaggedLogging — logger = ActiveSupport::Logger.new
+# (STDOUT); logger.formatter = config.log_formatter; config.logger
+# = ActiveSupport::TaggedLogging.new(logger) — a ordem canônica do
+# template da 7.1.6, com o mecanismo comentado no próprio bloco.
+# Nenhuma outra linha do app muda; Gemfile/lock intactos. Previsão
+# nominal DESTA run: tudo verde como na Run #32, e o 3f em modo
+# Render verde — DEMO_START_HEALTH=200, DEMO_START_ERRO_TAGGED=nao,
+# DEMO_START_HEALTH_DIRETO=308 (o force_ssl respondendo ao hit sem
+# cabeçalho), DEMO_START_PIDFILE=presente, DEMO_START_OK=sim e o
+# veredito FUNÇÃO PROVADA. Segue de fora, nomeado e INTOCADO, o
+# achado irmão: o processo do Sidekiq morre no boot com
+# 'uninitialized constant
+# SidekiqScheduler::SidekiqSchedulerServerMiddleware' — decisão
+# pendente do Guilherme, item próprio.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
