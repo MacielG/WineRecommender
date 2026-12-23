@@ -845,6 +845,27 @@
 # fecha — e o form corrigido tem o campo), WEB_CADASTRO_VALIDO_
 # ENTROU=sim, e recomendações/ficha sem ${{ e com preço formatado.
 # WEB_PROVAS_OK=sim e o veredito FUNÇÃO PROVADA.
+# Run #39 (23/12/2026): DIAGNÓSTICO do 422 dos POSTs (só harness —
+# app intocado). A Run #38 provou os consertos onde a sonda alcança
+# sem POST: suíte 92/92, smoke verde, 3f verde inteiro (com a
+# prontidão nova) e a ficha do vinho renderizando 200 SEM o ${{
+# (defeito C morto na página pública). Mas login e os três
+# cadastros seguiram 422 genérico — já com assets precompilados,
+# página de login 200 e token extraído presente. As hipóteses de
+# extração, de credencial (o demo_setup fixa demo12345 — lido na
+# fonte) e da mecânica do jar (provada fora da harness com um
+# servidor de brinquedo: o flip da flag Secure faz o curl devolver
+# o cookie) estão descartadas por medição; falta o corpo da
+# resposta e o log do servidor pros POSTs. Esta run instrumenta o
+# 3g: título da resposta de cada POST (a página 422 do Rails se
+# anuncia no <title>; o re-render do Devise traz o layout), tamanho
+# do token, domínios/nomes dos cookies do jar (sem valores), dois
+# controles de login (token da meta csrf-token; cookie de sessão
+# como header explícito, fora do jar) e as linhas Started POST/
+# Completed 422/CSRF do log do servidor. Previsão: WEB_PROVAS_OK
+# segue nao nesta run — ela existe pra nomear a camada exata do
+# 422; o conserto da sonda (ou do app, se o log o incriminar) entra
+# na run seguinte com a previsão refeita.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1772,6 +1793,37 @@ LOGIN_STATUS=$(curl -s -o /tmp/web-login.html -w "%{http_code}" -b "$JAR_DEMO" -
   $BASE/users/sign_in)
 echo "WEB_LOGIN_STATUS=$LOGIN_STATUS"
 desmarca_secure "$JAR_DEMO"
+# Diagnóstico da Run #39: os POSTs responderam 422 genérico nas Runs
+# #37/#38 mesmo com token presente e página renderizando. As linhas
+# abaixo nomeiam a camada: o título da resposta (a página 422 do
+# Rails diz "The change you wanted was rejected"; um re-render do
+# Devise traz o layout, título "Wine Recommender"), o tamanho do
+# token extraído, os cookies que o jar guarda (domínio e nome, sem
+# valores) e dois controles — o token da meta tag csrf-token e o
+# cookie de sessão passado como header explícito, fora do jar.
+echo "WEB_TOK_LEN=${#TOK}"
+echo "WEB_LOGIN_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-login.html | head -n 1)"
+echo "WEB_JAR_DEMO_COOKIES=$(awk -F'\t' '/\t/ {print $1" | "$6}' "$JAR_DEMO" | paste -sd';' -)"
+curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin2.html
+desmarca_secure "$JAR_DEMO"
+TOK_META=$(grep -o 'name="csrf-token" content="[^"]*"' /tmp/web-signin2.html | head -n 1 | sed -E 's/.*content="([^"]*)".*/\1/')
+LOGIN_META_STATUS=$(curl -s -o /tmp/web-login-meta.html -w "%{http_code}" -b "$JAR_DEMO" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
+  --data-urlencode "authenticity_token=$TOK_META" \
+  --data-urlencode "user[email]=demo@winerecommender.app" \
+  --data-urlencode "user[password]=demo12345" \
+  $BASE/users/sign_in)
+echo "WEB_LOGIN_META_STATUS=$LOGIN_META_STATUS"
+desmarca_secure "$JAR_DEMO"
+curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin3.html
+desmarca_secure "$JAR_DEMO"
+TOK3=$(extrai_token /tmp/web-signin3.html)
+SESS_VAL=$(awk -F'\t' '/\t/ && $6 ~ /session/ {v=$7} END {print v}' "$JAR_DEMO")
+LOGIN_DIRETO_STATUS=$(curl -s -o /tmp/web-login-direto.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "Cookie: _wine_recommender_session=$SESS_VAL" \
+  --data-urlencode "authenticity_token=$TOK3" \
+  --data-urlencode "user[email]=demo@winerecommender.app" \
+  --data-urlencode "user[password]=demo12345" \
+  $BASE/users/sign_in)
+echo "WEB_LOGIN_DIRETO_STATUS=$LOGIN_DIRETO_STATUS"
 RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/)
 echo "WEB_RAIZ_STATUS=$RAIZ_STATUS"
 if grep -q "demo@winerecommender.app" /tmp/web-raiz.html; then
@@ -1823,6 +1875,7 @@ CAMPOS=(
 )
 faz_cadastro
 echo "WEB_CADASTRO_INVALIDO_STATUS=$CAD_STATUS"
+echo "WEB_CADASTRO_INVALIDO_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-cad-invalido.html | head -n 1)"
 echo "WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=$(erro_visivel "$CAD_STATUS" /tmp/web-cad-invalido.html)"
 echo "WEB_CADASTRO_INVALIDO_MSG=$(extrai_msgs /tmp/web-cad-invalido.html)"
 # (b2) Os insumos EXATOS do teste do dono na demo viva: e-mail com
@@ -1908,6 +1961,10 @@ if [ "$code_depois" = "000" ]; then
 else
   echo "WEB_ENCERRADO=nao (health ainda responde $code_depois)"
 fi
+echo "--- requisições de formulário no log do servidor (Run #39) ---"
+grep -E 'Started (POST|GET) "/users' /tmp/web-start.log | head -n 12
+grep -iE 'csrf|authenticity|invalidauth' /tmp/web-start.log | head -n 5
+grep -E 'Completed 422' /tmp/web-start.log | head -n 5
 echo "--- partida das sondas web: últimas 15 linhas do log ---"
 tail -n 15 /tmp/web-start.log
 WEBEOF
