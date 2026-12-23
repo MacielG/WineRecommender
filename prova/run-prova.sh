@@ -348,6 +348,45 @@
 # exatamente no boot com o cache Redis). Este toque no script é
 # só o gatilho do workflow (paths) — nenhuma mudança de
 # comportamento da harness.
+# Run #29 (23/12/2026): CORREÇÃO do resend_settings + DEFESA DE
+# PRODUÇÃO permanente. O redeploy da demo no Render sobre a master
+# 62c96929 (a do connection_pool) morreu UM PASSO ADIANTE no boot:
+# NoMethodError: undefined method 'resend_settings=' em
+# config/initializers/resend_delivery.rb:10, via railtie.rb:62 do
+# actionmailer 7.1.6 (deploy dep-dclk5tgae00c73a82u40). Causa
+# MEDIDA — não é a gem "resend" faltando: o initializer registra a
+# classe LOCAL ResendDelivery (lib/resend_delivery.rb) e a gem nem
+# está no Gemfile/lock (grep = 0). O mecanismo: production.rb
+# punha config.action_mailer.resend_settings = {...}; quem aplica
+# as opções de config.action_mailer é o railtie do ActionMailer,
+# dentro de on_load(:action_mailer) — que dispara quando o
+# initializer referencia ActionMailer::Base, ANTES de o
+# add_delivery_method da mesma linha executar (é ele quem define
+# o acessor resend_settings=). Correção (master, 1 linha
+# removida + comentário do mecanismo): SAI o resend_settings do
+# production.rb — a ResendDelivery lê a chave direto de
+# ENV["RESEND_API_KEY"] quando os settings não a trazem (o
+# fallback já existia na classe); delivery_method = :resend
+# fica. Gemfile/lock INTOCADOS nesta run.
+# O BURACO que deixou o defeito passar: a prova rodava SÓ em
+# RAILS_ENV=test (o production.rb nem é lido em test) E a branch
+# prova-wine nem tinha os arquivos da preparação da demo
+# (initializers/resend_delivery.rb, lib/resend_delivery.rb e os
+# production.rb/database.yml/action_mailer.rb atuais da master)
+# — a camada de produção nunca era exercitada. DEFESA desta run:
+# (1) espelho dos 5 arquivos da camada de produção vindos da
+# master (production.rb corrigido, initializers/
+# resend_delivery.rb, lib/resend_delivery.rb, database.yml,
+# initializers/action_mailer.rb); (2) passo 3e PERMANENTE neste
+# script: smoke de produção (db:prepare com RAILS_ENV=production
+# nas condições do Render — RESEND_API_KEY/DATABASE_URL/
+# SECRET_KEY_BASE dummy gerados na hora, nenhum segredo real —
+# + runner conferindo a fiação do mailer), e o VEREDITO deste
+# script passa a exigir o smoke verde. Previsão nominal: suíte
+# segue 92/92 nas duas execuções; prepare/boot/HTTP como na Run
+# #28; smoke de produção verde (PROD_PREPARE exit 0,
+# PROD_DELIVERY_METHOD=resend, PROD_DELIVERY_CLASS=
+# ResendDelivery, PROD_DELIVERY_API_KEY_DO_ENV=true).
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -718,12 +757,85 @@ SMOKE_EXIT=$?
 echo "- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit $SMOKE_EXIT (status por fluxo no log abaixo)" >> "$RES"
 { echo; echo "Smoke — status por fluxo:"; echo '```'; cat prova/logs/smoke.log; echo '```'; } >> "$RES"
 
+# --- 3e. Smoke de PRODUÇÃO (Run #29 — defesa permanente) ---------------------
+# A prova histórica rodava SÓ em RAILS_ENV=test, e o defeito que derrubou o
+# deploy da demo no Render (dep-dclk5tgae00c73a82u40) morava no load do
+# environment de PRODUÇÃO (production.rb → config.action_mailer →
+# on_load(:action_mailer) antes do add_delivery_method) — em test o
+# production.rb nem é lido. Este passo carrega o environment de produção
+# de verdade, nas condições do Render (RESEND_API_KEY presente,
+# DATABASE_URL, SECRET_KEY_BASE), com valores DUMMY gerados na hora
+# (nenhum segredo real entra aqui): db:prepare num banco descartável da
+# harness (o passo exato que morreu no Render: db:prepare →
+# db:load_config → environment) + um runner que confere a fiação do
+# mailer em produção (método :resend selecionado, classe ResendDelivery
+# registrada, chave lida do ENV pela própria classe). Limite nomeado:
+# o passo NÃO sobe o Puma de produção — assets/serving são da imagem
+# do app (Dockerfile do repo, build do passo 1 e deploy do Render); o
+# que ele cobre é a classe do defeito medido, o load do environment.
+$COMPOSE_PROVA exec -T prova bash -c '
+  export RAILS_ENV=production
+  export RESEND_API_KEY=re_dummy_smoke_producao
+  export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
+  export DATABASE_URL=postgres://postgres:password@postgres:5432/wine_recommender_production_smoke
+  bundle exec rails db:prepare
+' > prova/logs/prod-smoke-prepare.log 2>&1
+PROD_PREPARE_EXIT=$?
+echo "- Smoke de produção (Run #29) — \`rails db:prepare\` com RAILS_ENV=production (banco descartável da harness, valores dummy): exit $PROD_PREPARE_EXIT" >> "$RES"
+if [ "$PROD_PREPARE_EXIT" -ne 0 ]; then
+  trecho_excecao prova/logs/prod-smoke-prepare.log "Smoke de produção (db:prepare)"
+  { echo; echo "Últimas linhas do smoke de produção (db:prepare):"; echo '```'; tail -n 15 prova/logs/prod-smoke-prepare.log; echo '```'; } >> "$RES"
+fi
+
+PROD_RUNNER_EXIT=nao-executado
+if [ "$PROD_PREPARE_EXIT" -eq 0 ]; then
+  $COMPOSE_PROVA exec -T prova bash -c '
+    export RAILS_ENV=production
+    export RESEND_API_KEY=re_dummy_smoke_producao
+    export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
+    export DATABASE_URL=postgres://postgres:password@postgres:5432/wine_recommender_production_smoke
+    bundle exec rails runner "
+      puts \"PROD_DELIVERY_METHOD=#{ActionMailer::Base.delivery_method}\"
+      puts \"PROD_DELIVERY_CLASS=#{ActionMailer::Base.delivery_methods[:resend]}\"
+      entrega = ResendDelivery.new(ActionMailer::Base.resend_settings)
+      puts \"PROD_DELIVERY_API_KEY_DO_ENV=#{entrega.instance_variable_get(:@api_key) == ENV[\"RESEND_API_KEY\"]}\"
+    "
+  ' > prova/logs/prod-smoke-runner.log 2>&1
+  PROD_RUNNER_EXIT=$?
+fi
+echo "- Smoke de produção (Run #29) — runner de conferência do mailer (RAILS_ENV=production): exit $PROD_RUNNER_EXIT" >> "$RES"
+{
+  echo
+  echo "Smoke de produção — saída do runner (linhas PROD_):"
+  echo '```'
+  if [ -f prova/logs/prod-smoke-runner.log ] && grep -q '^PROD_' prova/logs/prod-smoke-runner.log; then
+    grep '^PROD_' prova/logs/prod-smoke-runner.log
+  elif [ -f prova/logs/prod-smoke-runner.log ]; then
+    cat prova/logs/prod-smoke-runner.log
+  else
+    echo "(runner não executado — o db:prepare de produção falhou antes)"
+  fi
+  echo '```'
+} >> "$RES"
+if [ "$PROD_RUNNER_EXIT" != "0" ] && [ "$PROD_RUNNER_EXIT" != "nao-executado" ]; then
+  trecho_excecao prova/logs/prod-smoke-runner.log "Smoke de produção (runner)"
+fi
+
+PROD_SMOKE_OK=nao
+if [ "$PROD_PREPARE_EXIT" -eq 0 ] && [ "$PROD_RUNNER_EXIT" = "0" ] \
+  && grep -q '^PROD_DELIVERY_METHOD=resend$' prova/logs/prod-smoke-runner.log \
+  && grep -q '^PROD_DELIVERY_CLASS=ResendDelivery$' prova/logs/prod-smoke-runner.log \
+  && grep -q '^PROD_DELIVERY_API_KEY_DO_ENV=true$' prova/logs/prod-smoke-runner.log; then
+  PROD_SMOKE_OK=sim
+fi
+echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exige prepare exit 0 + runner exit 0 + PROD_DELIVERY_METHOD=resend + PROD_DELIVERY_CLASS=ResendDelivery + PROD_DELIVERY_API_KEY_DO_ENV=true)" >> "$RES"
+
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
-if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ]; then
-  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health e RSpec verde ($RSPEC_SUMMARY).**" >> "$RES"
+if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ]; then
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY) e smoke de produção verde (environment de produção carregado + mailer :resend conferido).**" >> "$RES"
 else
-  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY). Diagnóstico nos logs acima.**" >> "$RES"
+  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK. Diagnóstico nos logs acima.**" >> "$RES"
 fi
 
 $COMPOSE_PROVA down -v > /dev/null 2>&1 || true

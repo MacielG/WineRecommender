@@ -54,6 +54,11 @@ Rails.application.configure do
     hsts: { expires_in: 31536000, preload: true }
   }
 
+  # On Render, the service's public hostname arrives in
+  # RENDER_EXTERNAL_HOSTNAME; allow it explicitly (the public demo
+  # answers on its own address only).
+  config.hosts << ENV["RENDER_EXTERNAL_HOSTNAME"] if ENV["RENDER_EXTERNAL_HOSTNAME"].present?
+
   # Include generic and useful information about system operation, but avoid logging too much
   # information to avoid performance problems.
   config.log_level = :info
@@ -84,19 +89,39 @@ Rails.application.configure do
     protocol: ENV.fetch("MAILER_PROTOCOL", "https")
   }
 
-  # Use SMTP for email delivery
-  config.action_mailer.delivery_method = :smtp
-  config.action_mailer.smtp_settings = {
-    address: ENV.fetch("SMTP_ADDRESS", "smtp.gmail.com"),
-    port: ENV.fetch("SMTP_PORT", "587").to_i,
-    domain: ENV.fetch("SMTP_DOMAIN", "wine-recommender.com"),
-    user_name: ENV.fetch("SMTP_USERNAME", ""),
-    password: ENV.fetch("SMTP_PASSWORD", ""),
-    authentication: "plain",
-    enable_starttls_auto: true,
-    open_timeout: 5,
-    read_timeout: 5
-  }
+  # Email delivery: with RESEND_API_KEY present (the public demo on
+  # Render, whose free tier blocks outbound SMTP ports), deliver through
+  # the Resend HTTPS API (see lib/resend_delivery.rb); otherwise keep the
+  # SMTP settings below, exactly as before.
+  #
+  # The API key does NOT travel through config.action_mailer.resend_settings:
+  # the ActionMailer railtie applies config.action_mailer options inside
+  # on_load(:action_mailer), which fires when the app initializer first
+  # references ActionMailer::Base — BEFORE the add_delivery_method call on
+  # that same line runs (add_delivery_method is what defines the
+  # resend_settings= accessor). With a resend_settings line here, the
+  # production boot died with "NoMethodError: undefined method
+  # 'resend_settings='" (measured on Render, deploy
+  # dep-dclk5tgae00c73a82u40, 23/12/2026). ResendDelivery reads the key
+  # straight from ENV["RESEND_API_KEY"] when the settings do not carry
+  # one (lib/resend_delivery.rb) — the settings line was redundant by
+  # design, so it is gone.
+  if ENV["RESEND_API_KEY"].present?
+    config.action_mailer.delivery_method = :resend
+  else
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address: ENV.fetch("SMTP_ADDRESS", "smtp.gmail.com"),
+      port: ENV.fetch("SMTP_PORT", "587").to_i,
+      domain: ENV.fetch("SMTP_DOMAIN", "wine-recommender.com"),
+      user_name: ENV.fetch("SMTP_USERNAME", ""),
+      password: ENV.fetch("SMTP_PASSWORD", ""),
+      authentication: "plain",
+      enable_starttls_auto: true,
+      open_timeout: 5,
+      read_timeout: 5
+    }
+  end
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.

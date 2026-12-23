@@ -18,7 +18,7 @@ Rails.application.configure do
   end
 
   config.action_mailer.default_url_options = { 
-    host: ENV.fetch("MAILER_HOST", "localhost:3000"),
+    host: ENV.fetch("MAILER_HOST", ENV.fetch("RENDER_EXTERNAL_HOSTNAME", "localhost:3000")),
     protocol: ENV.fetch("MAILER_PROTOCOL", "http")
   }
 end
