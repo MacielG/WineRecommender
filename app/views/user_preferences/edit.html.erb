@@ -36,24 +36,37 @@
         </div>
         
         <div class="card-body">
+          <%# Os campos de preferências usam helpers com o nome explícito
+              (user[preferences][...]) em vez dos helpers do builder com
+              método :"preferences[...]": o builder lia o valor atual com
+              public_send(:"preferences[grape_types]") — método que o User
+              não tem (a exceção medida: undefined method
+              `preferences[grape_types]') — e o nome que ele geraria nem
+              casaria com o contrato do controller, que permite
+              user[preferences][...] aninhado. Os acessores do modelo
+              (grape_types, regions, ...) leem a coluna, não servem de
+              nome de campo aninhado. O hidden_field_tag vazio antes das
+              caixas é o mesmo que o collection_check_boxes emitiria:
+              sem ele, desmarcar tudo não enviaria o parâmetro e a
+              preferência antiga ficaria. %>
           <div class="mb-3">
             <%= form.label :grape_types, "Preferred Grape Types" %>
-            <%= form.collection_check_boxes :"preferences[grape_types]", 
-                @grape_types.map { |gt| [gt, gt] }, :first, :last do |b| %>
+            <%= hidden_field_tag "user[preferences][grape_types][]", "" %>
+            <% @grape_types.each do |gt| %>
               <div class="form-check">
-                <%= b.check_box %>
-                <%= b.label %>
+                <%= check_box_tag "user[preferences][grape_types][]", gt, (@user.preferences['grape_types'] || []).include?(gt), id: "user_grape_types_#{gt.parameterize}", class: "form-check-input" %>
+                <%= label_tag "user_grape_types_#{gt.parameterize}", gt, class: "form-check-label" %>
               </div>
             <% end %>
           </div>
 
           <div class="mb-3">
             <%= form.label :regions, "Preferred Regions" %>
-            <%= form.collection_check_boxes :"preferences[regions]", 
-                @regions.map { |r| [r, r] }, :first, :last do |b| %>
+            <%= hidden_field_tag "user[preferences][regions][]", "" %>
+            <% @regions.each do |r| %>
               <div class="form-check">
-                <%= b.check_box %>
-                <%= b.label %>
+                <%= check_box_tag "user[preferences][regions][]", r, (@user.preferences['regions'] || []).include?(r), id: "user_regions_#{r.parameterize}", class: "form-check-input" %>
+                <%= label_tag "user_regions_#{r.parameterize}", r, class: "form-check-label" %>
               </div>
             <% end %>
           </div>
@@ -62,13 +75,13 @@
             <div class="col-md-6">
               <div class="mb-3">
                 <%= form.label :max_price, "Maximum Price ($)" %>
-                <%= form.number_field :"preferences[max_price]", class: "form-control", value: @user.preferences['max_price'] || 200 %>
+                <%= number_field_tag "user[preferences][max_price]", @user.preferences['max_price'] || 200, class: "form-control" %>
               </div>
             </div>
             <div class="col-md-6">
               <div class="mb-3">
                 <%= form.label :min_rating, "Minimum Rating" %>
-                <%= form.number_field :"preferences[min_rating]", step: 0.5, min: 0, max: 5, class: "form-control", value: @user.preferences['min_rating'] || 3.0 %>
+                <%= number_field_tag "user[preferences][min_rating]", @user.preferences['min_rating'] || 3.0, step: 0.5, min: 0, max: 5, class: "form-control" %>
               </div>
             </div>
           </div>
