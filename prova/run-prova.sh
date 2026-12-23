@@ -736,6 +736,70 @@
 # harness (não na do Render) e o initialDeployHook em si só se
 # prova no deploy real — o que a prova cobre é o caminho do start,
 # que é o comportamento de todo boot.
+# Run #37 (23/12/2026): passo 3g NOVO — sondas AUTENTICADAS em modo
+# produção. ESTA RUN É SÓ HARNESS (app intocado): ela REPRODUZ três
+# defeitos medidos na demo VIVA (deploy sobre a master 90b64bd4), que
+# nenhum passo anterior exercitava — a prova não autenticava nada: o
+# smoke (3d) é anônimo e o 3f só sonda /health e a fila.
+# DEFEITO A — a tela de preferências responde 500: log do Render, GET
+# /user_preferences/6/edit, 2× idêntico: ActionView::Template::Error
+# (undefined method 'user_path') em
+# app/views/user_preferences/edit.html.erb:6 — o form_with(model:
+# @user) infere user_path, rota inexistente (não há resources :users;
+# as rotas são as do Devise + resources :user_preferences). É nesta
+# tela que mora o critério de aceite da demo (mudar
+# max_price/min_rating e ver a sugestão mudar).
+# DEFEITO B — o cadastro "congela": o log mostra POST /users 3×
+# completando 200 OK em ~1,9 s, sem exceção, re-renderizando o form
+# (erro de validação) em formato TURBO_STREAM — e no navegador o
+# botão trava, sem navegar e sem mostrar erro (medido 2×; o dono
+# bateu no mesmo). Duas camadas, medidas por leitura: (1) app/views
+# NÃO tem diretório devise/ — o form servido é o da gem 4.9.4, que só
+# pede e-mail e senha; o User valida :name presence (regra de
+# produto testada — user_spec a assevera) e o ApplicationController
+# NÃO tem configure_permitted_parameters: o cadastro servido JAMAIS
+# satisfaz a validação de nome. A validação que falha é "Name can't
+# be blank" — por desenho do app, não por insumo do visitante. (2) O
+# initializer do Devise não tem as linhas config.responder do
+# template da própria 4.9.4 (seção "Hotwire/Turbo configuration",
+# linhas 299–306 do template do gerador, lidas na fonte primária):
+# sem error_status :unprocessable_entity, a falha responde 200 e o
+# Turbo não aplica a página de volta — o erro está no corpo e não
+# aparece. A sonda (b) separa as camadas: cadastro SEM nome com os
+# insumos exatos do teste do dono (e-mail com plus
+# contato.gcsolutions+winedemo@gmail.com, senha DemoTeste123!) tem
+# de nomear a validação que falha; cadastro inválido deliberado
+# (senha curta + confirmação distinta, COM nome) idem; e cadastro
+# válido completo (COM user[name] nos parâmetros) prova a camada do
+# sanitizer — sem o permit, o nome é descartado na entrada e ele
+# falha igual aos outros dois.
+# DEFEITO C — placeholder cru: em /recommendations o preço renderiza
+# o texto literal ${{ recommendation.wine.price }} (interpolação
+# estilo Vue/Angular dentro de template ERB); a mesma linha existe
+# em app/views/wines/show.html.erb (${{ @wine.price }}) — varredura
+# arquivo a arquivo de app/views inteiro: são os ÚNICOS dois ${{ do
+# app. O formato do restante do app é $<%= ...price %> (wines/
+# _wine_card.html.erb:20).
+# O PASSO 3g: sobe a partida real de novo (porta própria 3003, o
+# mesmo ambiente equivalente ao do Render do 3f) e sonda
+# AUTENTICADO, com cookie jar e token CSRF de verdade: login da
+# conta demo; (a) GET da tela de edição de preferências → status,
+# os campos Maximum Price/Minimum Rating e a action do form; (b) os
+# três POSTs de cadastro acima, com o Accept que o Turbo envia;
+# (c) GET /recommendations e GET /wines/:id logados → status,
+# ausência de ${{ e preço formatado. O veredito passa a exigir
+# WEB_PROVAS_OK=sim.
+# Previsão nominal DESTA run (reprodução): tudo verde como na Run
+# #36, e o 3g VERMELHO nas três frentes — (a)
+# WEB_PREF_EDIT_STATUS=500; (b) WEB_CADASTRO_TESTE_STATUS=200 com a
+# mensagem do nome no corpo (a validação nomeada, invisível na
+# prática), WEB_CADASTRO_INVALIDO_STATUS=200,
+# WEB_CADASTRO_VALIDO_ENTROU=nao (o sanitizer descarta o nome);
+# (c) WEB_RECOMENDACOES_PLACEHOLDER=presente e
+# WEB_VINHO_PLACEHOLDER=presente. WEB_PROVAS_OK=nao e o veredito
+# NÃO PROVADO só pelo 3g. Se alguma sonda ficar verde SEM correção
+# do app, o diagnóstico daquela frente está errado e a rodada para
+# nomeando.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1492,12 +1556,264 @@ if grep -q '^DEMO_START_HEALTH=200$' prova/logs/demo-start.log \
 fi
 echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33 — + DEMO_START_SIDEKIQ_VIVO=sim + DEMO_START_JOB_FILA=executado + DEMO_START_SETUP_STATUS=ok + DEMO_START_SUPERVISAO=derrubou-tudo + DEMO_START_PROCESSO_VIVO=sim + DEMO_START_ENCERRADO=sim, desde a Run #35; TEMPO_PORTA/RSS são medições registradas, não portões)" >> "$RES"
 
+# --- 3g. Sondas AUTENTICADAS em produção (Run #37 — defesa permanente) ------
+# Os três defeitos medidos na demo viva (cabeçalho da Run #37, no topo
+# deste arquivo) moram atrás de login ou em POST de formulário — o
+# smoke (3d) é anônimo e o 3f só sonda /health e a fila, então nenhum
+# passo os exercitava. Este passo sobe a partida real de novo (porta
+# própria 3003, o mesmo ambiente equivalente ao do Render do 3f) e
+# sonda com cookie jar e token CSRF de verdade:
+#   (a) login da conta demo + GET /user_preferences/:id/edit → 200,
+#       com os campos de preço máximo e nota mínima e a action do
+#       form apontando pra rota real (a regressão do defeito A é o
+#       form_with inferindo user_path, rota inexistente);
+#   (b) três POSTs /users com o Accept que o Turbo envia: inválido
+#       deliberado (senha curta + confirmação distinta, COM nome) e
+#       os insumos exatos do teste do dono (e-mail com plus, SEM
+#       nome — o form que o app serve não tem o campo) têm de
+#       responder 422 com o erro VISÍVEL no corpo (error_explanation
+#       + a mensagem da validação); o cadastro válido completo (COM
+#       nome) tem de completar e entrar (a regressão do defeito B é
+#       dupla: a resposta 200 que o Turbo não aplica, e o nome que
+#       o sanitizer descarta por falta de permit);
+#   (c) GET /recommendations e GET /wines/:id logados → 200, SEM a
+#       sequência ${{ em nenhuma das duas páginas e COM um preço
+#       formatado ($ seguido de dígito) nas recomendações (a
+#       regressão do defeito C é o placeholder estilo Vue/Angular
+#       renderizado cru).
+# O script das sondas é gravado no contêiner por heredoc (o mesmo
+# padrão do runner da fila do 3f) e executado lá dentro.
+$COMPOSE_PROVA exec -T prova sh -c "cat > /tmp/web_provas.sh" <<'WEBEOF'
+export RAILS_ENV=production
+export RESEND_API_KEY=re_dummy_web_provas
+export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
+export RAILS_SERVE_STATIC_FILES=1
+export MAILER_FROM=onboarding@resend.dev
+export MAILER_PROTOCOL=https
+export PORT=3003
+export RAILS_LOG_TO_STDOUT=true
+export RENDER=true
+export RENDER_EXTERNAL_HOSTNAME=wine-recommender-h3bi.onrender.com
+export MALLOC_ARENA_MAX=2
+HOST_DEMO=wine-recommender-h3bi.onrender.com
+BASE=http://localhost:3003
+JAR_DEMO=/tmp/web-jar-demo.txt
+JAR_CAD=/tmp/web-jar-cad.txt
+rm -f "$JAR_DEMO" "$JAR_CAD" tmp/demo-setup-status.txt
+rm -rf tmp/pids
+TURBO_ACCEPT="text/vnd.turbo-stream.html, text/html, application/xhtml+xml"
+
+extrai_token() {
+  grep -o 'name="authenticity_token" value="[^"]*"' "$1" | head -n 1 | sed -E 's/.*value="([^"]*)".*/\1/'
+}
+extrai_msgs() {
+  grep -oE "Name[^<]{0,50}blank|Password[^<]{0,70}short|confirmation[^<]{0,50}match|Email[^<]{0,50}(blank|taken)" "$1" | head -n 3 | paste -sd';' -
+}
+erro_visivel() {
+  if [ "$1" = "422" ] && grep -q "error_explanation" "$2"; then echo sim; else echo nao; fi
+}
+
+setsid bash bin/demo-start.sh > /tmp/web-start.log 2>&1 &
+START_PID=$!
+code=000
+for i in $(seq 1 90); do
+  if ! kill -0 "$START_PID" 2>/dev/null; then break; fi
+  code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/health || true)
+  code=${code:-000}
+  [ "$code" = "200" ] && break
+  sleep 2
+done
+echo "WEB_HEALTH=$code"
+# O setup é pós-boot (desenho da L3): espera o desfecho dele antes de
+# sondar — a conta demo nasce nele. Sem o arquivo, a sonda segue do
+# mesmo jeito e o login mede a ausência.
+setup_status=sem-arquivo
+for i in $(seq 1 60); do
+  if [ -f tmp/demo-setup-status.txt ]; then
+    setup_status=$(cat tmp/demo-setup-status.txt)
+    [ "$setup_status" != "rodando" ] && break
+  fi
+  sleep 2
+done
+echo "WEB_SETUP_STATUS=$setup_status"
+
+# --- Login da conta demo -----------------------------------------------------
+curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin.html
+TOK=$(extrai_token /tmp/web-signin.html)
+LOGIN_STATUS=$(curl -s -o /tmp/web-login.html -w "%{http_code}" -b "$JAR_DEMO" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
+  --data-urlencode "authenticity_token=$TOK" \
+  --data-urlencode "user[email]=demo@winerecommender.app" \
+  --data-urlencode "user[password]=demo12345" \
+  $BASE/users/sign_in)
+echo "WEB_LOGIN_STATUS=$LOGIN_STATUS"
+RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/)
+echo "WEB_RAIZ_STATUS=$RAIZ_STATUS"
+if grep -q "demo@winerecommender.app" /tmp/web-raiz.html; then
+  echo "WEB_LOGIN=ok"
+else
+  echo "WEB_LOGIN=falhou"
+fi
+DEMO_ID=$(bundle exec rails runner "puts User.find_by(email: 'demo@winerecommender.app')&.id" 2>/dev/null | grep -E '^[0-9]+$' | tail -n 1)
+echo "WEB_DEMO_ID=${DEMO_ID:-nao-encontrado}"
+
+# --- (a) Tela de edição de preferências --------------------------------------
+if [ -n "$DEMO_ID" ]; then
+  PREF_STATUS=$(curl -s -o /tmp/web-pref.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/user_preferences/$DEMO_ID/edit)
+else
+  PREF_STATUS=sem-id
+  : > /tmp/web-pref.html
+fi
+echo "WEB_PREF_EDIT_STATUS=$PREF_STATUS"
+if grep -q "Maximum Price" /tmp/web-pref.html && grep -q "Minimum Rating" /tmp/web-pref.html; then
+  echo "WEB_PREF_CAMPOS=sim"
+else
+  echo "WEB_PREF_CAMPOS=nao"
+fi
+if [ -n "$DEMO_ID" ] && grep -q "action=\"/user_preferences/$DEMO_ID\"" /tmp/web-pref.html; then
+  echo "WEB_PREF_FORM_ACTION=ok"
+else
+  echo "WEB_PREF_FORM_ACTION=errado"
+fi
+
+# --- (b) Cadastros ------------------------------------------------------------
+faz_cadastro() {
+  curl -s -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_up -o /tmp/web-signup.html
+  tok_cad=$(extrai_token /tmp/web-signup.html)
+  CAD_STATUS=$(curl -s -o "$CAD_SAIDA" -w "%{http_code}" -b "$JAR_CAD" -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
+    -H "Accept: $TURBO_ACCEPT" \
+    --data-urlencode "authenticity_token=$tok_cad" \
+    "${CAMPOS[@]}" \
+    $BASE/users)
+}
+# (b1) Inválido deliberado: senha curta + confirmação distinta, COM nome.
+CAD_SAIDA=/tmp/web-cad-invalido.html
+CAMPOS=(
+  --data-urlencode "user[name]=Prova Invalido"
+  --data-urlencode "user[email]=prova-invalido@winerecommender.app"
+  --data-urlencode "user[password]=abc"
+  --data-urlencode "user[password_confirmation]=xyz-distinta"
+)
+faz_cadastro
+echo "WEB_CADASTRO_INVALIDO_STATUS=$CAD_STATUS"
+echo "WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=$(erro_visivel "$CAD_STATUS" /tmp/web-cad-invalido.html)"
+echo "WEB_CADASTRO_INVALIDO_MSG=$(extrai_msgs /tmp/web-cad-invalido.html)"
+# (b2) Os insumos EXATOS do teste do dono na demo viva: e-mail com
+# plus, senha forte, confirmação igual — e nenhum nome, porque o form
+# que o app serve não tem o campo.
+CAD_SAIDA=/tmp/web-cad-teste.html
+CAMPOS=(
+  --data-urlencode "user[email]=contato.gcsolutions+winedemo@gmail.com"
+  --data-urlencode "user[password]=DemoTeste123!"
+  --data-urlencode "user[password_confirmation]=DemoTeste123!"
+)
+faz_cadastro
+echo "WEB_CADASTRO_TESTE_STATUS=$CAD_STATUS"
+echo "WEB_CADASTRO_TESTE_ERRO_VISIVEL=$(erro_visivel "$CAD_STATUS" /tmp/web-cad-teste.html)"
+echo "WEB_CADASTRO_TESTE_MSG=$(extrai_msgs /tmp/web-cad-teste.html)"
+if grep -qE "Name[^<]{0,50}blank" /tmp/web-cad-teste.html; then
+  echo "WEB_CADASTRO_TESTE_MSG_NOME=sim"
+else
+  echo "WEB_CADASTRO_TESTE_MSG_NOME=nao"
+fi
+# (b3) Válido completo: COM nome nos parâmetros — prova a camada do
+# sanitizer (sem o permit de :name no sign_up, o nome é descartado e
+# este cadastro falha como os outros dois).
+CAD_SAIDA=/tmp/web-cad-valido.html
+CAMPOS=(
+  --data-urlencode "user[name]=Prova Cadastro"
+  --data-urlencode "user[email]=prova-cadastro@winerecommender.app"
+  --data-urlencode "user[password]=ProvaCadastro123"
+  --data-urlencode "user[password_confirmation]=ProvaCadastro123"
+)
+faz_cadastro
+echo "WEB_CADASTRO_VALIDO_STATUS=$CAD_STATUS"
+curl -s -o /tmp/web-cad-raiz.html -w "%{http_code}" -b "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/ > /tmp/web-cad-raiz-status.txt
+echo "WEB_CADASTRO_VALIDO_RAIZ_STATUS=$(cat /tmp/web-cad-raiz-status.txt)"
+if grep -q "prova-cadastro@winerecommender.app" /tmp/web-cad-raiz.html; then
+  echo "WEB_CADASTRO_VALIDO_ENTROU=sim"
+else
+  echo "WEB_CADASTRO_VALIDO_ENTROU=nao"
+fi
+
+# --- (c) Recomendações e ficha do vinho ---------------------------------------
+REC_STATUS=$(curl -s -o /tmp/web-rec.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/recommendations)
+echo "WEB_RECOMENDACOES_STATUS=$REC_STATUS"
+if grep -qF '${{' /tmp/web-rec.html; then
+  echo "WEB_RECOMENDACOES_PLACEHOLDER=presente"
+else
+  echo "WEB_RECOMENDACOES_PLACEHOLDER=ausente"
+fi
+if grep -qE '\$[0-9]' /tmp/web-rec.html; then
+  echo "WEB_RECOMENDACOES_PRECO=sim"
+else
+  echo "WEB_RECOMENDACOES_PRECO=nao"
+fi
+WINE_ID=$(bundle exec rails runner "puts Wine.first&.id" 2>/dev/null | grep -E '^[0-9]+$' | tail -n 1)
+if [ -n "$WINE_ID" ]; then
+  VINHO_STATUS=$(curl -s -o /tmp/web-vinho.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/wines/$WINE_ID)
+else
+  VINHO_STATUS=sem-id
+  : > /tmp/web-vinho.html
+fi
+echo "WEB_VINHO_STATUS=$VINHO_STATUS"
+if grep -qF '${{' /tmp/web-vinho.html; then
+  echo "WEB_VINHO_PLACEHOLDER=presente"
+else
+  echo "WEB_VINHO_PLACEHOLDER=ausente"
+fi
+
+# --- Derrubada -----------------------------------------------------------------
+if kill -0 "$START_PID" 2>/dev/null; then
+  kill -TERM -- "-$START_PID" 2>/dev/null || kill "$START_PID" 2>/dev/null || true
+  sleep 4
+fi
+code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/health || true)
+code_depois=${code_depois:-000}
+if [ "$code_depois" != "000" ]; then
+  kill -KILL -- "-$START_PID" 2>/dev/null || true
+  sleep 2
+  code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/health || true)
+  code_depois=${code_depois:-000}
+fi
+if [ "$code_depois" = "000" ]; then
+  echo "WEB_ENCERRADO=sim"
+else
+  echo "WEB_ENCERRADO=nao (health ainda responde $code_depois)"
+fi
+echo "--- partida das sondas web: últimas 15 linhas do log ---"
+tail -n 15 /tmp/web-start.log
+WEBEOF
+$COMPOSE_PROVA exec -T prova bash /tmp/web_provas.sh > prova/logs/web-provas.log 2>&1
+WEB_PROVAS_EXIT=$?
+echo "- Sondas autenticadas em produção (Run #37) — login + preferências + cadastros + recomendações/ficha, contra a partida real (porta 3003): exit $WEB_PROVAS_EXIT (medições no log abaixo)" >> "$RES"
+{ echo; echo "Sondas autenticadas — medições e log:"; echo '```'; cat prova/logs/web-provas.log; echo '```'; } >> "$RES"
+
+WEB_PROVAS_OK=nao
+if grep -q '^WEB_LOGIN=ok$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_EDIT_STATUS=200$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_CAMPOS=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_FORM_ACTION=ok$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_INVALIDO_STATUS=422$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_TESTE_STATUS=422$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_TESTE_MSG_NOME=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_CADASTRO_VALIDO_ENTROU=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_RECOMENDACOES_STATUS=200$' prova/logs/web-provas.log \
+  && grep -q '^WEB_RECOMENDACOES_PLACEHOLDER=ausente$' prova/logs/web-provas.log \
+  && grep -q '^WEB_RECOMENDACOES_PRECO=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_VINHO_PLACEHOLDER=ausente$' prova/logs/web-provas.log \
+  && grep -q '^WEB_ENCERRADO=sim$' prova/logs/web-provas.log; then
+  WEB_PROVAS_OK=sim
+fi
+echo "- Sondas autenticadas em produção (Run #37) — veredito do passo: $WEB_PROVAS_OK (exige WEB_LOGIN=ok + WEB_PREF_EDIT_STATUS=200 + WEB_PREF_CAMPOS=sim + WEB_PREF_FORM_ACTION=ok + WEB_CADASTRO_INVALIDO_STATUS=422 + WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_STATUS=422 + WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_MSG_NOME=sim + WEB_CADASTRO_VALIDO_ENTROU=sim + WEB_RECOMENDACOES_STATUS=200 + WEB_RECOMENDACOES_PLACEHOLDER=ausente + WEB_RECOMENDACOES_PRECO=sim + WEB_VINHO_PLACEHOLDER=ausente + WEB_ENCERRADO=sim)" >> "$RES"
+
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
-if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ] && [ "$DEMO_START_OK" = "sim" ]; then
-  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render, com a sonda direta sem X-Forwarded-Proto respondida pelo app, o worker Sidekiq vivo no Redis, um job enfileirado e executado de ponta a ponta, o setup pós-boot concluído e a supervisão derrubando o serviço inteiro quando o worker morre).**" >> "$RES"
+if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ] && [ "$DEMO_START_OK" = "sim" ] && [ "$WEB_PROVAS_OK" = "sim" ]; then
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido), partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render, com a sonda direta sem X-Forwarded-Proto respondida pelo app, o worker Sidekiq vivo no Redis, um job enfileirado e executado de ponta a ponta, o setup pós-boot concluído e a supervisão derrubando o serviço inteiro quando o worker morre) e sondas autenticadas verdes (login da conta demo, tela de preferências abrindo com os campos e a action certa, cadastros inválidos respondendo 422 com o erro visível, cadastro válido entrando, e recomendações/ficha do vinho sem placeholder cru e com preço formatado).**" >> "$RES"
 else
-  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK, partida da demo=$DEMO_START_OK. Diagnóstico nos logs acima.**" >> "$RES"
+  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK, partida da demo=$DEMO_START_OK, sondas autenticadas=$WEB_PROVAS_OK. Diagnóstico nos logs acima.**" >> "$RES"
 fi
 
 $COMPOSE_PROVA down -v > /dev/null 2>&1 || true
