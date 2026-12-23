@@ -409,6 +409,55 @@
 # tudo como na Run #29, com o smoke de produção verde por
 # inteiro (prepare exit 0 + runner exit 0 + as três linhas
 # PROD_ do mailer).
+# Run #31 (23/12/2026): correção do pidfile da demo + passo 3f
+# PERMANENTE (partida real). O deploy do Render sobre a master
+# 2bb93877 (a do resend_settings) avançou até o fim do boot — o
+# Rails subiu, a conta demo foi semeada, o relatório de
+# demonstração concluiu e o Puma iniciou ouvindo na porta — e
+# caiu ao GRAVAR O PID: "No such file or directory @ rb_sysopen
+# - tmp/pids/demo-server.pid" (puma-6.6.1/lib/puma/
+# launcher.rb:323, deploy dep-dclkfcbncjis73b3rtbg, 23/12
+# 01:01). Mecanismo: o config/puma.demo.rb declara pidfile
+# tmp/pids/demo-server.pid, a imagem não traz tmp/pids (o tmp/
+# não é versionado) e o Puma chamado direto pelo config não
+# cria o diretório — quem cria é o `rails server`. Correção
+# (master, SÓ o bin/demo-start.sh): a partida passa a garantir
+# o diretório que ela usa — `mkdir -p tmp/pids` logo após o cd,
+# com o comentário do mecanismo. Demais caminhos tmp/ da
+# partida, conferidos contra o MESMO deploy: o job escreve em
+# tmp/ (a raiz, que existe — o relatório concluiu no deploy),
+# o cache do bootsnap se cria sozinho (o boot atravessou
+# db:prepare e o runner com ele antes de o Puma subir) e o
+# puma.demo.rb não tem socket nem state_path (bind por porta)
+# — nenhum outro mkdir cabe na correção.
+# O BURACO que deixou o defeito passar: o passo 3e tinha o
+# limite nomeado de NÃO subir o Puma pelo caminho real de
+# partida — e o defeito morava exatamente aí. DEFESA desta
+# run: (1) espelho dos 3 arquivos do caminho de partida vindos
+# da master (bin/demo-start.sh CORRIGIDO, bin/demo_setup.rb,
+# config/puma.demo.rb — a branch prova-wine não os tinha);
+# (2) passo 3f PERMANENTE neste script: sobe o app pelo MESMO
+# comando que o Render usa (bash bin/demo-start.sh, o
+# dockerCommand do render.yaml), nas condições de produção do
+# passo 3e (configuração discreta DB_*, SECRET_KEY_BASE/
+# RESEND_API_KEY dummy gerados na hora, PORT própria 3002),
+# depois de REMOVER tmp/pids do contêiner — sem o rm, o passo
+# mediria o `mkdir -p tmp/pids` que o passo 3d faz pro smoke
+# dele, não a partida real. Sonda HTTP no /health até 200 (ou
+# o processo cair, com o trecho do log gravado), confere o
+# pidfile GRAVADO (a asserção da regressão) e derruba o
+# processo no fim (o Puma pelo pid do script — o exec faz o
+# pid do script virar o Puma — e o Sidekiq irmão por varredura
+# do /proc). O VEREDITO deste script passa a exigir o passo
+# 3f verde. Limite nomeado do passo: roda na imagem da harness
+# (Dockerfile.prova), não na imagem do app do Render — o build
+# da imagem do app é o passo 1 e o deploy em si é do Render; o
+# que o 3f cobre é a classe do defeito: o script de partida
+# executado de ponta a ponta com tmp/pids ausente.
+# Previsão nominal: suíte segue 92/92 nas duas execuções;
+# prepare/boot/HTTP e smoke de produção como na Run #30;
+# passo 3f verde (DEMO_START_HEALTH=200 +
+# DEMO_START_PIDFILE=presente + DEMO_START_ENCERRADO=sim).
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -857,12 +906,108 @@ if [ "$PROD_PREPARE_EXIT" -eq 0 ] && [ "$PROD_RUNNER_EXIT" = "0" ] \
 fi
 echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exige prepare exit 0 + runner exit 0 + PROD_DELIVERY_METHOD=resend + PROD_DELIVERY_CLASS=ResendDelivery + PROD_DELIVERY_API_KEY_DO_ENV=true)" >> "$RES"
 
+# --- 3f. Partida REAL da demo (Run #31 — defesa permanente) -------------------
+# O passo 3e carrega o environment de produção, mas tinha o limite nomeado
+# de NÃO subir o Puma pelo caminho real de partida — e o terceiro defeito
+# da demo morava exatamente aí: o deploy dep-dclkfcbncjis73b3rtbg (Render,
+# sobre a master 2bb93877) atravessou prepare, seed da demo e relatório, o
+# Puma iniciou ouvindo na porta e caiu ao gravar o pidfile
+# tmp/pids/demo-server.pid, porque a imagem não traz tmp/pids e o Puma
+# chamado direto pelo config/puma.demo.rb não cria o diretório.
+# Este passo executa o MESMO comando que o Render usa (o dockerCommand do
+# render.yaml: `bash bin/demo-start.sh`), nas condições de produção do
+# passo 3e (configuração discreta DB_* do serviço prova, SECRET_KEY_BASE e
+# RESEND_API_KEY dummy gerados na hora — nenhum segredo real —, PORT
+# própria 3002), com um preparo decisivo: `rm -rf tmp/pids` antes de subir.
+# Sem o rm, o passo mediria o `mkdir -p tmp/pids` que o passo 3d faz pro
+# smoke dele, não a partida real. A sonda espera o /health responder 200
+# (ou o processo cair, com o trecho do log gravado no resultado), confere
+# o pidfile GRAVADO (tmp/pids/demo-server.pid — a asserção da regressão) e
+# derruba o processo no fim: o Puma pelo pid do script (o `exec` do
+# demo-start.sh faz o pid do script virar o Puma) e o Sidekiq irmão por
+# varredura do /proc (a imagem slim não garante pkill).
+# Limite nomeado: o passo roda na imagem da harness (Dockerfile.prova),
+# não na imagem do app do Render — o build da imagem do app é o passo 1
+# deste script e o deploy em si é do Render; o que o 3f cobre é a classe
+# do defeito: o script de partida executado de ponta a ponta, com o
+# tmp/pids ausente, até servir HTTP de verdade.
+$COMPOSE_PROVA exec -T prova bash -c '
+  export RAILS_ENV=production
+  export RESEND_API_KEY=re_dummy_partida_demo
+  export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
+  export RAILS_SERVE_STATIC_FILES=1
+  export MAILER_FROM=onboarding@resend.dev
+  export PORT=3002
+  rm -rf tmp/pids
+  bash bin/demo-start.sh > /tmp/demo-start.log 2>&1 &
+  START_PID=$!
+  code=000
+  tentativas=0
+  for i in $(seq 1 120); do
+    tentativas=$i
+    if ! kill -0 "$START_PID" 2>/dev/null; then
+      break
+    fi
+    code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health || true)
+    code=${code:-000}
+    [ "$code" = "200" ] && break
+    sleep 2
+  done
+  echo "DEMO_START_HEALTH=$code"
+  echo "DEMO_START_TENTATIVAS=$tentativas"
+  if [ -f tmp/pids/demo-server.pid ]; then
+    echo "DEMO_START_PIDFILE=presente"
+  else
+    echo "DEMO_START_PIDFILE=ausente"
+  fi
+  if kill -0 "$START_PID" 2>/dev/null; then
+    echo "DEMO_START_PROCESSO_VIVO=sim"
+    kill "$START_PID" 2>/dev/null || true
+    sleep 3
+  else
+    echo "DEMO_START_PROCESSO_VIVO=nao"
+  fi
+  for p in /proc/[0-9]*; do
+    if grep -qa "sidekiq" "$p/cmdline" 2>/dev/null; then
+      kill "${p#/proc/}" 2>/dev/null || true
+    fi
+  done
+  sleep 2
+  code_depois=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health || true)
+  code_depois=${code_depois:-000}
+  if [ "$code_depois" = "000" ]; then
+    echo "DEMO_START_ENCERRADO=sim"
+  else
+    echo "DEMO_START_ENCERRADO=nao (health ainda responde $code_depois)"
+  fi
+  echo "--- partida da demo: primeira exceção anunciada no log ---"
+  INI=$(grep -n -m 1 -E "[A-Za-z_:]+(Error|Exception)\b|aborted!" /tmp/demo-start.log | cut -d: -f1)
+  if [ -n "$INI" ]; then
+    DE=$(( INI > 4 ? INI - 4 : 1 ))
+    sed -n "${DE},$(( INI + 25 ))p" /tmp/demo-start.log
+  else
+    echo "(nenhuma exceção localizada no log da partida)"
+  fi
+  echo "--- partida da demo: últimas 20 linhas do log ---"
+  tail -n 20 /tmp/demo-start.log
+' > prova/logs/demo-start.log 2>&1
+DEMO_START_EXIT=$?
+echo "- Partida real da demo (Run #31) — \`bash bin/demo-start.sh\` (o dockerCommand do render.yaml) em produção, tmp/pids removido antes: exit $DEMO_START_EXIT (medições no log abaixo)" >> "$RES"
+{ echo; echo "Partida real da demo — medições e log:"; echo '```'; cat prova/logs/demo-start.log; echo '```'; } >> "$RES"
+
+DEMO_START_OK=nao
+if grep -q '^DEMO_START_HEALTH=200$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_PIDFILE=presente$' prova/logs/demo-start.log; then
+  DEMO_START_OK=sim
+fi
+echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente)" >> "$RES"
+
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
-if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ]; then
-  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY) e smoke de produção verde (environment de produção carregado + mailer :resend conferido).**" >> "$RES"
+if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ] && [ "$DEMO_START_OK" = "sim" ]; then
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado).**" >> "$RES"
 else
-  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK. Diagnóstico nos logs acima.**" >> "$RES"
+  echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK, partida da demo=$DEMO_START_OK. Diagnóstico nos logs acima.**" >> "$RES"
 fi
 
 $COMPOSE_PROVA down -v > /dev/null 2>&1 || true
