@@ -387,6 +387,28 @@
 # #28; smoke de produção verde (PROD_PREPARE exit 0,
 # PROD_DELIVERY_METHOD=resend, PROD_DELIVERY_CLASS=
 # ResendDelivery, PROD_DELIVERY_API_KEY_DO_ENV=true).
+# Run #30 (23/12/2026): ajuste SÓ DA HARNESS no passo 3e (app
+# intocado; a correção do resend_settings já está na master
+# 2bb93877). Medido na Run #29 (51243124023): a suíte seguiu
+# 92/92 nas duas execuções e o db:prepare de produção PASSOU
+# pelo load do environment — nenhum NoMethodError do
+# resend_settings; o defeito está morto — e morreu DEPOIS, na
+# conexão com o banco: PG::ConnectionBad "password
+# authentication failed" usando a DATABASE_URL que o passo
+# montava, enquanto a configuração discreta (DB_HOST/
+# DB_USERNAME/DB_PASSWORD, já no ambiente do serviço prova)
+# autenticou normalmente na MESMA execução em todos os passos
+# de test. O mecanismo da divergência da URL dentro da harness
+# NÃO foi isolado (registrado como medido, sem teoria); o que a
+# defesa precisa provar é o load do environment de produção,
+# que não depende da fonte da string de conexão. Correção: o
+# passo 3e deixa de montar DATABASE_URL e usa a configuração
+# discreta DB_* do próprio serviço (o database de produção é o
+# wine_recommender_production descartável da harness; o runner
+# grava PROD_DB_DATABASE como conferência). Previsão nominal:
+# tudo como na Run #29, com o smoke de produção verde por
+# inteiro (prepare exit 0 + runner exit 0 + as três linhas
+# PROD_ do mailer).
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -764,7 +786,7 @@ echo "- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit $SMOKE
 # on_load(:action_mailer) antes do add_delivery_method) — em test o
 # production.rb nem é lido. Este passo carrega o environment de produção
 # de verdade, nas condições do Render (RESEND_API_KEY presente,
-# DATABASE_URL, SECRET_KEY_BASE), com valores DUMMY gerados na hora
+# SECRET_KEY_BASE), com valores DUMMY gerados na hora
 # (nenhum segredo real entra aqui): db:prepare num banco descartável da
 # harness (o passo exato que morreu no Render: db:prepare →
 # db:load_config → environment) + um runner que confere a fiação do
@@ -773,11 +795,16 @@ echo "- Smoke (Etapa 6) — fluxos principais contra o app de prova: exit $SMOKE
 # o passo NÃO sobe o Puma de produção — assets/serving são da imagem
 # do app (Dockerfile do repo, build do passo 1 e deploy do Render); o
 # que ele cobre é a classe do defeito medido, o load do environment.
+# Run #30: a conexão do passo usa a configuração discreta DB_* do
+# serviço prova (sem DATABASE_URL) — medido na Run #29 que a URL
+# montada pelo passo falhou a autenticação no postgres da harness
+# depois de o environment já ter carregado, enquanto a discreta
+# autenticou na mesma execução (mecanismo da divergência não
+# isolado; o load do environment não depende da fonte da conexão).
 $COMPOSE_PROVA exec -T prova bash -c '
   export RAILS_ENV=production
   export RESEND_API_KEY=re_dummy_smoke_producao
   export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
-  export DATABASE_URL=postgres://postgres:password@postgres:5432/wine_recommender_production_smoke
   bundle exec rails db:prepare
 ' > prova/logs/prod-smoke-prepare.log 2>&1
 PROD_PREPARE_EXIT=$?
@@ -793,8 +820,8 @@ if [ "$PROD_PREPARE_EXIT" -eq 0 ]; then
     export RAILS_ENV=production
     export RESEND_API_KEY=re_dummy_smoke_producao
     export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
-    export DATABASE_URL=postgres://postgres:password@postgres:5432/wine_recommender_production_smoke
     bundle exec rails runner "
+      puts \"PROD_DB_DATABASE=#{ActiveRecord::Base.connection_db_config.database}\"
       puts \"PROD_DELIVERY_METHOD=#{ActionMailer::Base.delivery_method}\"
       puts \"PROD_DELIVERY_CLASS=#{ActionMailer::Base.delivery_methods[:resend]}\"
       entrega = ResendDelivery.new(ActionMailer::Base.resend_settings)
