@@ -978,6 +978,43 @@
 # WEB_PROVAS_OK=nao e o veredito NÃO PROVADO só pela seção (d) —
 # os três defeitos (e a minoria) medidos na harness antes de
 # qualquer conserto, na régua da casa.
+# Run #45 (23/12/2026): CONSERTO da correção nº 6 + dois ajustes
+# de fidelidade da sonda que a Run #44 expôs. A #44 reproduziu os
+# três defeitos no padrão exato (UVAS/REGIOES=nao com o PATCH 302
+# e os números gravados; a geração apertada com 8 de 10 preços
+# acima de 120 → PRECOS_OK/NOTAS_OK=nao; a regeneração ACUMULANDO
+# pra 12 → COUNT_OK=nao; SINAL vazio — o alvo elegível fora do
+# top-10 nas duas contas descartáveis; MEDIA_ZERO=quebrado). Os
+# consertos do app: (6a) o permit das preferências declara os
+# arrays COMO arrays ({ grape_types: [], regions: [],
+# flavor_profile: [] }) e limpa a string vazia do campo oculto —
+# antes, declarados escalares, o Strong Parameters os descartava
+# e o update substituía o preferences só com os números; (6b)
+# max_price/min_rating viram FILTROS duros antes da pontuação,
+# uvas/regiões somam +10 cada no score quando casam, e os porquês
+# leem as listas limpas (preço só com max_price salvo) — com o
+# filtro, todo porquê listado é verdadeiro por construção; (6c)
+# gerar apaga a lista do usuário e cria a nova numa transação
+# (delete_all + create!), com desempate determinístico por id —
+# se menos de 10 passarem nos filtros, entram os que passam;
+# (minoria i) a média sem recomendações mostra "—" em vez de "%"
+# pelado; (minoria ii) o bundle JS do Bootstrap sai do layout —
+# ele duplicava a instância do importmap e o clique nos menus
+# abria e fechava no mesmo gesto; o application.js importa o
+# namespace (import * as bootstrap) e a sonda registra a medição
+# WEB_BOOTSTRAP_FONTES_JS (fontes .js distintas do Bootstrap na
+# página servida: 2 antes, 1 agora — medição, não portão: o clique
+# em si só se prova em campo). Ajustes da sonda: (1) o parsing das
+# NOTAS lia também o "5" do "/5" (20 valores pra 10 cartões — a
+# contagem nunca fecharia nem com o motor certo); agora extrai só
+# a nota de cada cartão. Previsão nominal: suíte 92/92 ×2 e tudo
+# verde, com a seção (d) inteira em sim — PATCH completo 302 com
+# números e caixas relidos, geração apertada só com elegíveis
+# (total = os que passam nos filtros, alvo presente com o porquê
+# duplo), regeneração trocando a lista com ≤ 10, SINAL com o score
+# do alvo MAIOR na conta com a preferência, MEDIA_ZERO=ok e
+# WEB_PROVAS_OK=sim — FUNÇÃO PROVADA, a correção nº 6 fecha com
+# os três defeitos mortos na harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -2118,6 +2155,11 @@ if grep -q 'Average Score:</strong> %' /tmp/web-motor-zero.html; then
 else
   echo "WEB_MEDIA_ZERO=ok"
 fi
+# Medição da minoria (ii) — quantas fontes .js DISTINTAS do
+# Bootstrap a página servida carrega (o layout com o bundle do CDN
+# + o ESM do importmap = 2; fonte única = 1). Medição, não portão:
+# o clique do menu só se prova em campo.
+echo "WEB_BOOTSTRAP_FONTES_JS=$(grep -oE 'https://[^"]*bootstrap[^"]*\.js' /tmp/web-motor-zero.html | sort -u | wc -l)"
 
 # (d1) O alvo determinístico da rodada: o primeiro vinho do
 # catálogo (por id) que passa nos limites do cenário medido ao
@@ -2220,7 +2262,7 @@ echo "WEB_GER_TIGHT_TOTAL=$TIGHT_TOTAL"
 grep -oE '<h5 class="card-title">[^<]+' /tmp/web-motor-tight.html | sed 's/<h5 class="card-title">//' > /tmp/web-motor-tight-nomes.txt
 echo "WEB_GER_TIGHT_NOMES=$(paste -sd';' /tmp/web-motor-tight-nomes.txt)"
 TIGHT_PRECOS=$(grep -oE '<strong>\$[0-9]+(\.[0-9]+)?</strong>' /tmp/web-motor-tight.html | grep -oE '[0-9]+(\.[0-9]+)?' | paste -sd' ' -)
-TIGHT_NOTAS=$(grep -oE 'text-dark">[0-9]+(\.[0-9]+)?/5' /tmp/web-motor-tight.html | grep -oE '[0-9]+(\.[0-9]+)?' | paste -sd' ' -)
+TIGHT_NOTAS=$(grep -oE 'text-dark">[0-9]+(\.[0-9]+)?/5' /tmp/web-motor-tight.html | sed -E 's/^text-dark">([0-9.]+)\/5$/\1/' | paste -sd' ' -)
 echo "WEB_GER_TIGHT_PRECOS=$TIGHT_PRECOS"
 echo "WEB_GER_TIGHT_NOTAS=$TIGHT_NOTAS"
 N_TIGHT=$(grep -c . /tmp/web-motor-tight-nomes.txt || true)

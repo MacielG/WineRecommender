@@ -14,7 +14,7 @@
       <div class="card-body">
         <p>
           <strong>Total Recommendations:</strong> <%= @recommendations.count %><br>
-          <strong>Average Score:</strong> <%= @average_score %>%
+          <strong>Average Score:</strong> <%= @average_score.present? ? "#{@average_score}%" : "—" %>
         </p>
       </div>
     </div>
