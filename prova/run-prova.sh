@@ -483,6 +483,78 @@
 # some a varredura do /proc. Previsão nominal: tudo como na
 # Run #31, com o 3f verde por inteiro (HEALTH=200 em poucas
 # tentativas, PIDFILE=presente, ENCERRADO=sim, log gravado).
+# Run #33 (23/12/2026): REPRODUÇÃO do defeito nº 17 da demo no Render +
+# DEFESA permanente (ambiente Render no passo 3f). O deploy
+# dep-dclku9bl550s73ckb0t0 (Render, sobre a master 4590368f, 23/12
+# 01:33, 15m23s) morreu no health check interno: o Puma subia e ouvia
+# na 10000 (a correção do pidfile funcionou), mas TODA requisição —
+# o GET /health do health check, a cada ~5 s — levantava
+# "NoMethodError: undefined method 'tagged' for an instance of
+# Logger::Formatter" (o Puma registra: Rack app ("GET /health" - ...))
+# até o timeout do Render. O passo 3f da Run #32 subia o MESMO app em
+# production pelo script real e o /health respondia 200 — o delta é o
+# AMBIENTE: o Dockerfile do app (lido no remoto, master 4590368f)
+# carrega ENV RAILS_LOG_TO_STDOUT=true na imagem final, variável que
+# nem a imagem da harness nem os passos 3e/3f punham. Com ela, o
+# production.rb:144-148 executa o ramo do STDOUT:
+# ActiveSupport::TaggedLogging.new envolve o logger e ESTENDE o
+# formatter que ele tem na hora (activesupport 7.1.6,
+# tagged_logging.rb: self.new clona o logger, clona e estende
+# logger.formatter, e estende o logger), e a linha SEGUINTE troca o
+# formatter por config.log_formatter (production.rb:138 — um
+# ::Logger::Formatter.new puro, nunca estendido). Como
+# config.log_tags = [:request_id] (production.rb:67), o
+# Rails::Rack::Logger (railties 7.1.6) chama
+# logger.tagged(request_id) a cada request: o logger responde a
+# :tagged (foi estendido), mas TaggedLogging#tagged delega a
+# formatter.tagged — que NÃO existe no formatter trocado. O
+# middleware Rails::Rack::Logger fica ANTES do ActionDispatch::SSL
+# na pilha, então até a requisição SEM X-Forwarded-Proto do health
+# check interno morre no tagged, em vez de receber o 308. Sem a
+# variável (harness até a Run #32), o ramo não executa e o /health
+# responde — o delta fecha dos dois lados. PROVA DIRIGIDA no host
+# (Ruby 3.3.0 + activesupport 7.1.6 reais, fora do Actions): as
+# linhas exatas do production.rb reproduzem o NoMethodError
+# idêntico ao do deploy; com o formatter atribuído ANTES do wrap —
+# a ordem do template canônico da própria 7.1.6
+# (Logger.new(STDOUT).tap { formatter = ::Logger::Formatter.new }
+# .then { TaggedLogging.new(logger) }) — o tagged funciona e a tag
+# [request_id] sai na linha com o formatter puro. (O bloco do app é
+# a forma pré-7.1, escrita à mão; o template da 7.1.6 já nasce com
+# a ordem certa.)
+# ESTA RUN É SÓ HARNESS (app intocado): o passo 3f passa a subir
+# com o ambiente equivalente ao do Render — RAILS_LOG_TO_STDOUT=
+# true (do Dockerfile), MAILER_PROTOCOL=https e MALLOC_ARENA_MAX=2
+# (do render.yaml), RENDER=true e RENDER_EXTERNAL_HOSTNAME=
+# wine-recommender-h3bi.onrender.com (injetadas pelo Render; as
+# sondas passam a enviar o Host público, que é o que a borda
+# entrega — sem ele, com o hostname em config.hosts, o
+# HostAuthorization rejeitaria o localhost por artefato da
+# harness, não pela classe em teste) — e ganha a sonda DIRETA:
+# HTTP puro na porta, SEM X-Forwarded-Proto (o jeito que o health
+# check interno do Render bate), além da sonda atual com o
+# cabeçalho. O veredito do 3f passa a exigir: HEALTH=200 (com
+# cabeçalho) + PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao (a
+# assinatura do defeito, varrida no log da partida; a espera da
+# sonda para cedo quando ela aparece) + HEALTH_DIRETO em
+# {200, 308} (308 = o force_ssl respondendo; 500 com
+# ERRO_TAGGED=sim é o defeito). A PORT do passo segue 3002
+# (própria; o Render injeta 10000 — o número não é o mecanismo) e
+# a conexão segue a discreta DB_* do serviço prova (divergência
+# nomeada desde a Run #30; nem o load do environment nem o caminho
+# do request dependem da fonte da string de conexão). O passo 3e
+# NÃO muda: sem request, o tagged nunca é chamado — o prepare de
+# produção passou no próprio deploy do Render com o defeito vivo.
+# Previsão nominal DESTA run (é reprodução): suíte 92/92 nas duas
+# execuções, prepare/boot/HTTP e smoke de produção verdes como na
+# Run #32, e o 3f VERMELHO pelo defeito nº 17 —
+# DEMO_START_ERRO_TAGGED=sim, DEMO_START_HEALTH_DIRETO=500, a
+# sonda com cabeçalho presa em 500 até a varredura achar o erro no
+# log, DEMO_START_OK=nao e o veredito NÃO PROVADO só pelo 3f. Se o
+# 3f ficar verde SEM a correção do app, a causa medida está
+# errada e a rodada para com o desvio nomeado. A correção (a ordem
+# das linhas no production.rb) entra na Run #34, sob esta mesma
+# harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -962,13 +1034,36 @@ echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exi
 # deste script e o deploy em si é do Render; o que o 3f cobre é a classe
 # do defeito: o script de partida executado de ponta a ponta, com o
 # tmp/pids ausente, até servir HTTP de verdade.
+# Run #33: o passo passa a rodar com o ambiente EQUIVALENTE AO DO RENDER
+# (RAILS_LOG_TO_STDOUT=true do Dockerfile do app — o delta que escondia
+# o defeito nº 17 —, MAILER_PROTOCOL/MALLOC_ARENA_MAX do render.yaml,
+# RENDER/RENDER_EXTERNAL_HOSTNAME injetadas pelo Render, sondas com o
+# Host público) e ganha a sonda DIRETA (HTTP puro na porta, sem
+# X-Forwarded-Proto, como o health check interno do Render), além da
+# sonda com o cabeçalho. O veredito do passo passa a exigir também
+# DEMO_START_ERRO_TAGGED=nao e DEMO_START_HEALTH_DIRETO em {200, 308}.
+# Mecanismo, prova dirigida e previsão no cabeçalho da Run #33, no topo
+# deste arquivo.
 $COMPOSE_PROVA exec -T prova bash -c '
   export RAILS_ENV=production
   export RESEND_API_KEY=re_dummy_partida_demo
   export SECRET_KEY_BASE=$(ruby -e "require \"securerandom\"; print SecureRandom.hex(64)")
   export RAILS_SERVE_STATIC_FILES=1
   export MAILER_FROM=onboarding@resend.dev
+  export MAILER_PROTOCOL=https
   export PORT=3002
+  # Ambiente equivalente ao do Render (Run #33): RAILS_LOG_TO_STDOUT=true
+  # vem do ENV da imagem final do Dockerfile do app (o delta do defeito
+  # nº 17); MAILER_PROTOCOL=https e MALLOC_ARENA_MAX=2, do render.yaml;
+  # RENDER=true e RENDER_EXTERNAL_HOSTNAME, injetadas pelo Render (a
+  # PORT injetada é 10000 — a do passo segue 3002, própria; o número
+  # não é o mecanismo). As sondas enviam o Host público, que é o que a
+  # borda do Render entrega ao contêiner.
+  export RAILS_LOG_TO_STDOUT=true
+  export RENDER=true
+  export RENDER_EXTERNAL_HOSTNAME=wine-recommender-h3bi.onrender.com
+  export MALLOC_ARENA_MAX=2
+  HOST_DEMO=wine-recommender-h3bi.onrender.com
   rm -rf tmp/pids
   setsid bash bin/demo-start.sh > /tmp/demo-start.log 2>&1 &
   START_PID=$!
@@ -979,13 +1074,34 @@ $COMPOSE_PROVA exec -T prova bash -c '
     if ! kill -0 "$START_PID" 2>/dev/null; then
       break
     fi
-    code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
+    code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" http://localhost:3002/health || true)
     code=${code:-000}
     [ "$code" = "200" ] && break
+    # Defeito nº 17: com a assinatura do erro já no log, a sonda nunca
+    # vai ver 200 — encerra a espera cedo e mede o resto do passo.
+    if grep -q "undefined method .tagged. for an instance of Logger::Formatter" /tmp/demo-start.log 2>/dev/null; then
+      break
+    fi
     sleep 2
   done
   echo "DEMO_START_HEALTH=$code"
   echo "DEMO_START_TENTATIVAS=$tentativas"
+  if grep -q "undefined method .tagged. for an instance of Logger::Formatter" /tmp/demo-start.log 2>/dev/null; then
+    echo "DEMO_START_ERRO_TAGGED=sim"
+  else
+    echo "DEMO_START_ERRO_TAGGED=nao"
+  fi
+  # Sonda DIRETA (Run #33): HTTP puro na porta, SEM X-Forwarded-Proto —
+  # o jeito que o health check interno do Render bate. Saudável = o app
+  # respondendo (200, ou 308 do force_ssl pro https); 500 com
+  # DEMO_START_ERRO_TAGGED=sim é a assinatura do defeito nº 17.
+  if kill -0 "$START_PID" 2>/dev/null; then
+    direto=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $HOST_DEMO" http://localhost:3002/health || true)
+    direto=${direto:-000}
+  else
+    direto=processo-morto
+  fi
+  echo "DEMO_START_HEALTH_DIRETO=$direto"
   if [ -f tmp/pids/demo-server.pid ]; then
     echo "DEMO_START_PIDFILE=presente"
   else
@@ -998,12 +1114,12 @@ $COMPOSE_PROVA exec -T prova bash -c '
   else
     echo "DEMO_START_PROCESSO_VIVO=nao"
   fi
-  code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
+  code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" http://localhost:3002/health || true)
   code_depois=${code_depois:-000}
   if [ "$code_depois" != "000" ]; then
     kill -KILL -- "-$START_PID" 2>/dev/null || true
     sleep 2
-    code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
+    code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" http://localhost:3002/health || true)
     code_depois=${code_depois:-000}
   fi
   if [ "$code_depois" = "000" ]; then
@@ -1028,15 +1144,18 @@ echo "- Partida real da demo (Run #31) — \`bash bin/demo-start.sh\` (o dockerC
 
 DEMO_START_OK=nao
 if grep -q '^DEMO_START_HEALTH=200$' prova/logs/demo-start.log \
-  && grep -q '^DEMO_START_PIDFILE=presente$' prova/logs/demo-start.log; then
+  && grep -q '^DEMO_START_PIDFILE=presente$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_ERRO_TAGGED=nao$' prova/logs/demo-start.log \
+  && { grep -q '^DEMO_START_HEALTH_DIRETO=200$' prova/logs/demo-start.log \
+    || grep -q '^DEMO_START_HEALTH_DIRETO=308$' prova/logs/demo-start.log; }; then
   DEMO_START_OK=sim
 fi
-echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente)" >> "$RES"
+echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33)" >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
 if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ] && [ "$DEMO_START_OK" = "sim" ]; then
-  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado).**" >> "$RES"
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render e com a sonda direta sem X-Forwarded-Proto respondida pelo app).**" >> "$RES"
 else
   echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK, partida da demo=$DEMO_START_OK. Diagnóstico nos logs acima.**" >> "$RES"
 fi
