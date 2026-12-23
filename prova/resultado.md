@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-23 03:42:53
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51240170824
+- Data (UTC): 2026-12-23 04:02:18
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51243124023
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -13,21 +13,21 @@
 
 Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):
 ```
-time="2026-12-23T03:47:11Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:06:34Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_POS_PREPARE_WINES_TOTAL=50
-ENTRADA_POS_PREPARE_PRECO_40_80=13
+ENTRADA_POS_PREPARE_PRECO_40_80=9
 ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=5
 ENTRADA_POS_PREPARE_SEARCH_CHATEAU=3
-ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=2
+ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=3
 ```
 - Banco de teste recriado só do schema (`db:drop db:create db:schema:load`, depois do prepare e da captura do schema): exit 0
 - Defesa H (Run #23) — contagem de entrada da suíte (momento 2, banco só do schema): exit 0 (seed do RSpec dos isolados: 20261221)
 
 Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):
 ```
-time="2026-12-23T03:47:14Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:06:37Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_SUITE_WINES_TOTAL=0
@@ -65,7 +65,7 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 0.30113 seconds (files took 1.25 seconds to load)
+Finished in 0.24371 seconds (files took 1.21 seconds to load)
 4 examples, 0 failures
 
 Randomized with seed 20261221
@@ -80,7 +80,7 @@ D1_CENARIO=report_id=1 report_status_inicial=pending report_type=pdf recommendat
 D1_STATUS_POS_PERFORM=completed
 D1_FILE_PATH="recommendations_20261223.pdf"
 D1_DELIVERIES_DELTA=1
-D1_EMAIL_TO=leeanna_bogan@wilkinson.test
+D1_EMAIL_TO=teresia_abshire@mueller.test
 D1_EMAIL_SUBJECT="Your Wine Report is Ready for Download!"
 D1_DIAGNOSTICO=FIM (transação revertida)
 ```
@@ -88,10 +88,10 @@ D1_DIAGNOSTICO=FIM (transação revertida)
 
 Log do boot/HTTP:
 ```
-time="2026-12-23T03:47:20Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:06:42Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-23T03:47:22.217Z"}
+{"status":"ok","timestamp":"2026-12-23T04:06:44.841Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -128,18 +128,14 @@ SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=sim
 
 Últimas linhas do RSpec:
 ```
-time="2026-12-23T03:47:24Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:06:46Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <top (required)> at /app/config/environment.rb:5)
 ........../usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ./usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
-.2026-12-23T03:47:26.273Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
-......PDF's built-in fonts have very limited support for internationalized text.
-If you need full UTF-8 support, consider using an external font instead.
+.2026-12-23T04:06:48.741Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
+................................................................................
 
-To disable this warning, add the following line to your code:
-Prawn::Fonts::AFM.hide_m17n_warning = true
-..........................................................................
 Deprecation Warnings:
 
 Rails 7.1 has deprecated the singular fixture_path in favour of an array.You should migrate to plural:
@@ -150,10 +146,9 @@ identify where to make the necessary changes, you can configure
 `config.raise_errors_for_deprecations!`, and it will turn the
 deprecation warnings into errors, giving you the full backtrace.
 
-
 1 deprecation warning total
 
-Finished in 2.02 seconds (files took 1.45 seconds to load)
+Finished in 1.65 seconds (files took 1.39 seconds to load)
 92 examples, 0 failures
 
 ```
@@ -166,7 +161,7 @@ Finished in 2.02 seconds (files took 1.45 seconds to load)
 
 Criação dos dados do smoke:
 ```
-time="2026-12-23T03:47:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:07:00Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 SMOKE_USER_ID=129
@@ -176,7 +171,7 @@ SMOKE_WINE_ID=492
 
 Smoke — status por fluxo:
 ```
-time="2026-12-23T03:47:40Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T04:07:01Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 SMOKE_BOOT_PROPRIO_HEALTH=200
 SMOKE_UP=500
 SMOKE_HEALTH=200
@@ -194,7 +189,7 @@ SMOKE_TURBO_SIGN_OUT=presente
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-23 03:47:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 04:07:03 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 --- puma do smoke: últimas 15 linhas ---
 => Run `bin/rails server --help` for more startup options
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
@@ -205,13 +200,53 @@ Puma starting in single mode...
 *  Min threads: 5
 *  Max threads: 5
 *  Environment: test
-*          PID: 246
+*          PID: 247
 * Listening on http://0.0.0.0:3001
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-23 03:47:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 04:07:03 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=sim
 ```
+- Smoke de produção (Run #29) — `rails db:prepare` com RAILS_ENV=production (banco descartável da harness, valores dummy): exit 1
 
-**Veredito: FUNÇÃO PROVADA — boot + HTTP 200 em /health e RSpec verde (92 examples, 0 failures).**
+Smoke de produção (db:prepare) — trecho decisivo (anúncio da exceção):
+```
+time="2026-12-23T04:07:10Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+bin/rails aborted!
+ActiveRecord::DatabaseConnectionError: There is an issue connecting to your database with your username/password, username: postgres. (ActiveRecord::DatabaseConnectionError)
+
+Please check your database configuration to ensure the username/password are valid.
+
+
+Caused by:
+PG::ConnectionBad: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "postgres" (PG::ConnectionBad)
+
+Tasks: TOP => db:prepare
+(See full trace by running task with --trace)
+```
+
+Últimas linhas do smoke de produção (db:prepare):
+```
+time="2026-12-23T04:07:10Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+bin/rails aborted!
+ActiveRecord::DatabaseConnectionError: There is an issue connecting to your database with your username/password, username: postgres. (ActiveRecord::DatabaseConnectionError)
+
+Please check your database configuration to ensure the username/password are valid.
+
+
+Caused by:
+PG::ConnectionBad: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "postgres" (PG::ConnectionBad)
+
+Tasks: TOP => db:prepare
+(See full trace by running task with --trace)
+```
+- Smoke de produção (Run #29) — runner de conferência do mailer (RAILS_ENV=production): exit nao-executado
+
+Smoke de produção — saída do runner (linhas PROD_):
+```
+(runner não executado — o db:prepare de produção falhou antes)
+```
+- Smoke de produção (Run #29) — veredito do passo: nao (exige prepare exit 0 + runner exit 0 + PROD_DELIVERY_METHOD=resend + PROD_DELIVERY_CLASS=ResendDelivery + PROD_DELIVERY_API_KEY_DO_ENV=true)
+
+**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=0 (92 examples, 0 failures), smoke de produção=nao. Diagnóstico nos logs acima.**
