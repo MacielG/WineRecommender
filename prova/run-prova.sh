@@ -938,6 +938,46 @@
 # WEB_PREF_CAMPOS_NOMES=sim, WEB_PREF_UPDATE_STATUS=302,
 # WEB_PREF_UPDATE_VALOR=sim — WEB_PROVAS_OK=sim, FUNÇÃO PROVADA,
 # e a correção nº 5 fecha com os três defeitos mortos na harness.
+# Run #44 (23/12/2026): REPRODUÇÃO da correção nº 6 (só harness —
+# app intocado). Os testes ao vivo do dono na demo em produção
+# (23/12 ~05:00–05:10, conta nova "Teste Contraste") mediram o que
+# a correção nº 5 não cobria: o motor NÃO sugere pelas variáveis.
+# (6a) Na tela de preferências, uvas/regiões marcadas e salvas
+# ("Preferences updated successfully") voltam DESMARCADAS na
+# releitura — os números salvam, os arrays de checkboxes não (a
+# sonda (a2) da Run #43 testou o PATCH dos escalares; os arrays
+# ficaram fora). (6b) Conta nova com max_price=120 e min_rating=4.0
+# GRAVADOS gerou os MESMOS 10 vinhos da conta demo (150/3.5): 7 de
+# 10 acima de $120 e 7 de 10 abaixo de 4.0 — o motor pontua tudo
+# por cosseno e devolve o top-10 sem filtro, e o "Within your price
+# range" é decorativo. (6c) Regenerar na mesma conta não substitui
+# a lista (find_or_create_by). Minoria (i): com 0 recomendações, a
+# página mostra "Average Score: %" sem número. O passo 3g ganha a
+# seção (d) — o motor pelas variáveis, na conta do cadastro válido
+# da sonda (b3): (d0) a média com 0 recomendações; (d1) um vinho
+# elegível aos limites 120/4.0 lido do catálogo por runner (o alvo
+# determinístico da rodada); (d2) o PATCH COMPLETO das
+# preferências (números + uva + região do alvo) e a releitura com
+# as caixas marcadas (e uma não escolhida desmarcada); (d3) a
+# geração apertada pela tela, com a lista lida dos cartões: todo
+# preço ≤ 120, toda nota ≥ 4.0, o alvo presente e o porquê dele
+# com as duas cláusulas de casamento (uva e região); (d4) a troca
+# pras preferências frouxas (500/2.5, sem uvas/regiões) e a
+# regeneração na MESMA conta: a lista tem de MUDAR e continuar com
+# ≤ 10 (sem acumular); (d5) o sinal de score por runner: dois
+# usuários descartáveis com os mesmos números, um com a uva/região
+# do alvo e outro sem — o score do alvo tem de ser MAIOR com a
+# preferência. O veredito passa a exigir a seção (d) inteira.
+# Previsão nominal DESTA run (reprodução, app ainda sem conserto):
+# suíte 92/92 ×2 e os passos antigos verdes; o 3g VERMELHO na seção
+# (d) — WEB_PREF_COMPLETA_UVAS=nao e WEB_PREF_COMPLETA_REGIOES=nao
+# (6a), WEB_GER_TIGHT_PRECOS_OK=nao e WEB_GER_TIGHT_NOTAS_OK=nao
+# (6b), WEB_GER_TIGHT_PORQUE=nao, WEB_GER_REGEN_COUNT_OK=nao (6c —
+# a lista acumula além de 10) ou WEB_GER_REGEN_MUDOU=nao,
+# WEB_GER_SINAL_SCORE=nao e WEB_MEDIA_ZERO=quebrado (minoria i).
+# WEB_PROVAS_OK=nao e o veredito NÃO PROVADO só pela seção (d) —
+# os três defeitos (e a minoria) medidos na harness antes de
+# qualquer conserto, na régua da casa.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1769,7 +1809,19 @@ echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (ex
 #       sequência ${{ em nenhuma das duas páginas e COM um preço
 #       formatado ($ seguido de dígito) nas recomendações (a
 #       regressão do defeito C é o placeholder estilo Vue/Angular
-#       renderizado cru).
+#       renderizado cru);
+#   (d) o motor pelas variáveis (Run #44 — correção nº 6), na conta
+#       do cadastro válido da sonda (b3): a média com 0
+#       recomendações não pode sair sem número; o PATCH COMPLETO
+#       das preferências (números + uvas + regiões) tem de reler
+#       gravado, caixas marcadas incluídas; a geração com os
+#       limites apertados do cenário medido ao vivo (120/4.0) só
+#       pode listar vinho dentro dos limites, com o porquê
+#       verdadeiro; e regenerar na mesma conta depois de afrouxar
+#       as preferências tem de TROCAR a lista (≤ 10, sem acumular)
+#       — as regressões dos defeitos 6a (arrays que não persistem),
+#       6b (limites ignorados e porquê decorativo) e 6c (regenerar
+#       que não substitui), mais a minoria do "Average Score: %".
 # O script das sondas é gravado no contêiner por heredoc (o mesmo
 # padrão do runner da fila do 3f) e executado lá dentro.
 $COMPOSE_PROVA exec -T prova sh -c "cat > /tmp/web_provas.sh" <<'WEBEOF'
@@ -2048,6 +2100,206 @@ else
   echo "WEB_VINHO_PLACEHOLDER=ausente"
 fi
 
+# --- (d) O motor pelas variáveis (Run #44 — correção nº 6) --------------------
+# A conta é a do cadastro válido da sonda (b3): nasce sem
+# recomendações e com as preferências padrão — o palco limpo pros
+# três defeitos medidos ao vivo pelo dono (6a: arrays de checkboxes
+# não persistem; 6b: a geração ignora max_price/min_rating e o
+# porquê é decorativo; 6c: regenerar não substitui a lista) e pra
+# minoria do "Average Score: %" sem número.
+CAD_ID=$(bundle exec rails runner "puts User.find_by(email: 'prova-cadastro@winerecommender.app')&.id" 2>/dev/null | grep -E '^[0-9]+$' | tail -n 1)
+echo "WEB_MOTOR_CAD_ID=${CAD_ID:-nao-encontrado}"
+
+# (d0) Minoria (i): com 0 recomendações, a média não pode sair
+# vazia ("Average Score: %").
+curl -s -o /tmp/web-motor-zero.html -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/recommendations > /dev/null
+if grep -q 'Average Score:</strong> %' /tmp/web-motor-zero.html; then
+  echo "WEB_MEDIA_ZERO=quebrado"
+else
+  echo "WEB_MEDIA_ZERO=ok"
+fi
+
+# (d1) O alvo determinístico da rodada: o primeiro vinho do
+# catálogo (por id) que passa nos limites do cenário medido ao
+# vivo (max_price=120, min_rating=4.0). A uva e a região DELE viram
+# as preferências salvas em (d2) — assim o casamento de uva/região
+# é garantido pelo dado, não pela sorte do seed.
+ALVO_LINHA=$(bundle exec rails runner "w = Wine.where('price <= ?', 120).where('rating >= ?', 4.0).order(:id).first; puts(w ? [w.name, w.grape_type, w.region].join('|') : 'nenhum')" 2>/dev/null | grep -E '\||nenhum' | tail -n 1)
+ALVO_NOME=$(printf '%s' "$ALVO_LINHA" | cut -d'|' -f1)
+ALVO_UVA=$(printf '%s' "$ALVO_LINHA" | cut -d'|' -f2)
+ALVO_REGIAO=$(printf '%s' "$ALVO_LINHA" | cut -d'|' -f3)
+echo "WEB_MOTOR_ALVO=${ALVO_LINHA:-nao-encontrado}"
+OUTRA_UVA="Syrah"
+[ "$ALVO_UVA" = "Syrah" ] && OUTRA_UVA="Grenache"
+
+caixa_marcada() {
+  if grep -o "<input[^>]*value=\"$2\"[^>]*>" "$1" | grep -q "checked"; then echo sim; else echo nao; fi
+}
+
+# (d2) O PATCH COMPLETO das preferências (defeito 6a): números +
+# uva + região, com o campo oculto vazio na frente de cada array —
+# o envio exato que o form faz. A releitura tem de mostrar os
+# números gravados e as caixas do alvo MARCADAS (e uma uva não
+# escolhida, desmarcada).
+if [ -n "$CAD_ID" ] && [ "$ALVO_NOME" != "nenhum" ] && [ -n "$ALVO_NOME" ]; then
+  curl -s -o /tmp/web-motor-edit.html -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/user_preferences/$CAD_ID/edit > /dev/null
+  TOK_MOTOR=$(extrai_token /tmp/web-motor-edit.html)
+  COMPLETA_STATUS=$(curl -s -o /tmp/web-motor-patch.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" \
+    --data-urlencode "authenticity_token=$TOK_MOTOR" \
+    --data-urlencode "_method=patch" \
+    --data-urlencode "user[name]=Prova Cadastro" \
+    --data-urlencode "user[preferences][max_price]=120" \
+    --data-urlencode "user[preferences][min_rating]=4.0" \
+    --data-urlencode "user[preferences][grape_types][]=" \
+    --data-urlencode "user[preferences][grape_types][]=$ALVO_UVA" \
+    --data-urlencode "user[preferences][regions][]=" \
+    --data-urlencode "user[preferences][regions][]=$ALVO_REGIAO" \
+    $BASE/user_preferences/$CAD_ID)
+  atualiza_sessao /tmp/web-h.txt SESSAO_CAD
+  curl -s -o /tmp/web-motor-edit2.html -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/user_preferences/$CAD_ID/edit > /dev/null
+else
+  COMPLETA_STATUS=sem-alvo-ou-id
+  : > /tmp/web-motor-edit2.html
+fi
+echo "WEB_PREF_COMPLETA_STATUS=$COMPLETA_STATUS"
+if grep -q 'value="120"' /tmp/web-motor-edit2.html && grep -q 'value="4.0"' /tmp/web-motor-edit2.html; then
+  echo "WEB_PREF_COMPLETA_NUMEROS=sim"
+else
+  echo "WEB_PREF_COMPLETA_NUMEROS=nao"
+fi
+echo "WEB_PREF_COMPLETA_UVAS=$(caixa_marcada /tmp/web-motor-edit2.html "$ALVO_UVA")"
+echo "WEB_PREF_COMPLETA_REGIOES=$(caixa_marcada /tmp/web-motor-edit2.html "$ALVO_REGIAO")"
+if [ "$(caixa_marcada /tmp/web-motor-edit2.html "$OUTRA_UVA")" = "nao" ]; then
+  echo "WEB_PREF_COMPLETA_NEGATIVO=sim"
+else
+  echo "WEB_PREF_COMPLETA_NEGATIVO=nao"
+fi
+
+# (d3) A geração apertada pela tela (defeito 6b): POST de verdade
+# no /recommendations, espera a fila executar e lê a lista dos
+# cartões. Todo preço ≤ 120, toda nota ≥ 4.0, o alvo presente e o
+# porquê DELE com as duas cláusulas de casamento.
+gera_e_espera() {
+  # $1 = arquivo da página final; $2 (opcional) = arquivo com os
+  # nomes da lista ANTERIOR — na regeneração a lista velha já está
+  # em pé (total ≥ 1 desde o primeiro segundo não prova nada), e a
+  # espera só termina quando a lista TROCA ou o tempo esgota.
+  curl -s -o /tmp/web-motor-ger.html -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/recommendations > /dev/null
+  tok_ger=$(extrai_token /tmp/web-motor-ger.html)
+  GER_POST_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" \
+    --data-urlencode "authenticity_token=$tok_ger" \
+    $BASE/recommendations)
+  atualiza_sessao /tmp/web-h.txt SESSAO_CAD
+  # A função roda em subshell (a chamada captura a saída): o status
+  # do POST e a sessão renovada voltam por arquivo, não por variável.
+  printf '%s' "$GER_POST_STATUS" > /tmp/web-motor-post-status.txt
+  printf '%s' "$SESSAO_CAD" > /tmp/web-motor-sessao.txt
+  total_lido=0
+  for i in $(seq 1 24); do
+    curl -s -o "$1" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/recommendations > /dev/null
+    total_lido=$(grep -oE 'Total Recommendations:</strong> [0-9]+' "$1" | grep -oE '[0-9]+$' | tail -n 1)
+    total_lido=${total_lido:-0}
+    if [ -n "${2:-}" ]; then
+      grep -oE '<h5 class="card-title">[^<]+' "$1" | sed 's/<h5 class="card-title">//' > /tmp/web-motor-agora-nomes.txt
+      if [ "$total_lido" -ge 1 ] && ! cmp -s "$2" /tmp/web-motor-agora-nomes.txt; then break; fi
+    else
+      [ "$total_lido" -ge 1 ] && break
+    fi
+    sleep 5
+  done
+  sleep 3
+  curl -s -o "$1" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/recommendations > /dev/null
+  total_lido=$(grep -oE 'Total Recommendations:</strong> [0-9]+' "$1" | grep -oE '[0-9]+$' | tail -n 1)
+  printf '%s' "${total_lido:-0}"
+}
+TIGHT_TOTAL=$(gera_e_espera /tmp/web-motor-tight.html)
+GER_POST_STATUS=$(cat /tmp/web-motor-post-status.txt 2>/dev/null)
+SESSAO_CAD=$(cat /tmp/web-motor-sessao.txt 2>/dev/null)
+echo "WEB_GER_TIGHT_POST=$GER_POST_STATUS"
+echo "WEB_GER_TIGHT_TOTAL=$TIGHT_TOTAL"
+grep -oE '<h5 class="card-title">[^<]+' /tmp/web-motor-tight.html | sed 's/<h5 class="card-title">//' > /tmp/web-motor-tight-nomes.txt
+echo "WEB_GER_TIGHT_NOMES=$(paste -sd';' /tmp/web-motor-tight-nomes.txt)"
+TIGHT_PRECOS=$(grep -oE '<strong>\$[0-9]+(\.[0-9]+)?</strong>' /tmp/web-motor-tight.html | grep -oE '[0-9]+(\.[0-9]+)?' | paste -sd' ' -)
+TIGHT_NOTAS=$(grep -oE 'text-dark">[0-9]+(\.[0-9]+)?/5' /tmp/web-motor-tight.html | grep -oE '[0-9]+(\.[0-9]+)?' | paste -sd' ' -)
+echo "WEB_GER_TIGHT_PRECOS=$TIGHT_PRECOS"
+echo "WEB_GER_TIGHT_NOTAS=$TIGHT_NOTAS"
+N_TIGHT=$(grep -c . /tmp/web-motor-tight-nomes.txt || true)
+if [ "$N_TIGHT" -ge 1 ] && printf '%s\n' $TIGHT_PRECOS | awk '$1 > 120 {bad=1} END{exit bad}' && [ "$(printf '%s' "$TIGHT_PRECOS" | wc -w)" = "$N_TIGHT" ]; then
+  echo "WEB_GER_TIGHT_PRECOS_OK=sim"
+else
+  echo "WEB_GER_TIGHT_PRECOS_OK=nao"
+fi
+if [ "$N_TIGHT" -ge 1 ] && printf '%s\n' $TIGHT_NOTAS | awk '$1 < 4.0 {bad=1} END{exit bad}' && [ "$(printf '%s' "$TIGHT_NOTAS" | wc -w)" = "$N_TIGHT" ]; then
+  echo "WEB_GER_TIGHT_NOTAS_OK=sim"
+else
+  echo "WEB_GER_TIGHT_NOTAS_OK=nao"
+fi
+if grep -Fxq "$ALVO_NOME" /tmp/web-motor-tight-nomes.txt; then
+  echo "WEB_GER_TIGHT_ALVO=sim"
+else
+  echo "WEB_GER_TIGHT_ALVO=nao"
+fi
+PORQUE_ALVO=$(awk -v nome="$ALVO_NOME" 'index($0, nome) {flag=1} flag && /Why recommended/ {print; exit}' /tmp/web-motor-tight.html)
+echo "WEB_GER_TIGHT_PORQUE_TEXTO=$PORQUE_ALVO"
+case "$PORQUE_ALVO" in
+  *"Matches your preferred grape type"*"In your preferred region"*) echo "WEB_GER_TIGHT_PORQUE=sim" ;;
+  *) echo "WEB_GER_TIGHT_PORQUE=nao" ;;
+esac
+
+# (d4) A regeneração na MESMA conta (defeito 6c): afrouxa as
+# preferências (500/2.5, sem uvas/regiões) e gera de novo — a
+# lista tem de TROCAR e continuar ≤ 10 (substituir, não acumular).
+if [ -n "$CAD_ID" ]; then
+  curl -s -o /tmp/web-motor-edit3.html -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/user_preferences/$CAD_ID/edit > /dev/null
+  TOK_MOTOR2=$(extrai_token /tmp/web-motor-edit3.html)
+  FROUXA_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" \
+    --data-urlencode "authenticity_token=$TOK_MOTOR2" \
+    --data-urlencode "_method=patch" \
+    --data-urlencode "user[name]=Prova Cadastro" \
+    --data-urlencode "user[preferences][max_price]=500" \
+    --data-urlencode "user[preferences][min_rating]=2.5" \
+    --data-urlencode "user[preferences][grape_types][]=" \
+    --data-urlencode "user[preferences][regions][]=" \
+    $BASE/user_preferences/$CAD_ID)
+  atualiza_sessao /tmp/web-h.txt SESSAO_CAD
+else
+  FROUXA_STATUS=sem-id
+fi
+echo "WEB_GER_REGEN_PATCH=$FROUXA_STATUS"
+REGEN_TOTAL=$(gera_e_espera /tmp/web-motor-regen.html /tmp/web-motor-tight-nomes.txt)
+GER_POST_STATUS=$(cat /tmp/web-motor-post-status.txt 2>/dev/null)
+SESSAO_CAD=$(cat /tmp/web-motor-sessao.txt 2>/dev/null)
+echo "WEB_GER_REGEN_POST=$GER_POST_STATUS"
+echo "WEB_GER_REGEN_TOTAL=$REGEN_TOTAL"
+grep -oE '<h5 class="card-title">[^<]+' /tmp/web-motor-regen.html | sed 's/<h5 class="card-title">//' > /tmp/web-motor-regen-nomes.txt
+echo "WEB_GER_REGEN_NOMES=$(paste -sd';' /tmp/web-motor-regen-nomes.txt)"
+if [ "$REGEN_TOTAL" -ge 1 ] && [ "$REGEN_TOTAL" -le 10 ]; then
+  echo "WEB_GER_REGEN_COUNT_OK=sim"
+else
+  echo "WEB_GER_REGEN_COUNT_OK=nao"
+fi
+if cmp -s /tmp/web-motor-tight-nomes.txt /tmp/web-motor-regen-nomes.txt; then
+  echo "WEB_GER_REGEN_MUDOU=nao"
+else
+  echo "WEB_GER_REGEN_MUDOU=sim"
+fi
+
+# (d5) O sinal de score das uvas/regiões (defeito 6b, segunda
+# metade), por runner — determinístico onde a tela é sorte: dois
+# usuários descartáveis com os MESMOS números (120/4.0), um com a
+# uva/região do alvo nas preferências e outro sem; o score do
+# alvo tem de ser MAIOR no primeiro. Os dois são destruídos no
+# fim (dependent: :destroy leva as recomendações junto).
+SINAL_LINHA=$(bundle exec rails runner "alvo = Wine.where('price <= ?', 120).where('rating >= ?', 4.0).order(:id).first; if alvo.nil?; puts 'SINAL_SEM_ALVO'; else; base = {'grape_types' => [], 'regions' => [], 'max_price' => 120, 'min_rating' => 4.0, 'flavor_profile' => []}; com = base.merge('grape_types' => [alvo.grape_type], 'regions' => [alvo.region]); u1 = User.create!(name: 'Sonda Sinal Sem', email: 'sonda-sinal-sem@winerecommender.app', password: 'SondaSinal123', password_confirmation: 'SondaSinal123', preferences: base); u2 = User.create!(name: 'Sonda Sinal Com', email: 'sonda-sinal-com@winerecommender.app', password: 'SondaSinal123', password_confirmation: 'SondaSinal123', preferences: com); Recommendation.generate_for_user(u1); Recommendation.generate_for_user(u2); s1 = u1.recommendations.find_by(wine_id: alvo.id)&.score; s2 = u2.recommendations.find_by(wine_id: alvo.id)&.score; puts \"SINAL_SEM=#{s1} COM=#{s2}\"; u1.destroy; u2.destroy; end" 2>/dev/null | grep -E 'SINAL' | tail -n 1)
+echo "WEB_GER_SINAL_LINHA=${SINAL_LINHA:-sem-linha}"
+SINAL_SEM=$(printf '%s' "$SINAL_LINHA" | sed -E 's/.*SINAL_SEM=([0-9.]+).*/\1/')
+SINAL_COM=$(printf '%s' "$SINAL_LINHA" | sed -E 's/.* COM=([0-9.]+).*/\1/')
+if [ -n "$SINAL_SEM" ] && [ -n "$SINAL_COM" ] && awk -v a="$SINAL_SEM" -v b="$SINAL_COM" 'BEGIN{exit !(b > a)}'; then
+  echo "WEB_GER_SINAL_SCORE=sim"
+else
+  echo "WEB_GER_SINAL_SCORE=nao"
+fi
+
 # --- Derrubada -----------------------------------------------------------------
 if kill -0 "$START_PID" 2>/dev/null; then
   kill -TERM -- "-$START_PID" 2>/dev/null || kill "$START_PID" 2>/dev/null || true
@@ -2092,10 +2344,23 @@ if grep -q '^WEB_LOGIN=ok$' prova/logs/web-provas.log \
   && grep -q '^WEB_RECOMENDACOES_PLACEHOLDER=ausente$' prova/logs/web-provas.log \
   && grep -q '^WEB_RECOMENDACOES_PRECO=sim$' prova/logs/web-provas.log \
   && grep -q '^WEB_VINHO_PLACEHOLDER=ausente$' prova/logs/web-provas.log \
+  && grep -q '^WEB_MEDIA_ZERO=ok$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_COMPLETA_STATUS=302$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_COMPLETA_NUMEROS=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_COMPLETA_UVAS=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_COMPLETA_REGIOES=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_COMPLETA_NEGATIVO=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_TIGHT_PRECOS_OK=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_TIGHT_NOTAS_OK=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_TIGHT_ALVO=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_TIGHT_PORQUE=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_REGEN_COUNT_OK=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_REGEN_MUDOU=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_GER_SINAL_SCORE=sim$' prova/logs/web-provas.log \
   && grep -q '^WEB_ENCERRADO=sim$' prova/logs/web-provas.log; then
   WEB_PROVAS_OK=sim
 fi
-echo "- Sondas autenticadas em produção (Run #37) — veredito do passo: $WEB_PROVAS_OK (exige WEB_LOGIN=ok + WEB_PREF_EDIT_STATUS=200 + WEB_PREF_CAMPOS=sim + WEB_PREF_FORM_ACTION=ok + WEB_PREF_CAMPOS_NOMES=sim + WEB_PREF_UPDATE_STATUS=302 + WEB_PREF_UPDATE_VALOR=sim + WEB_CADASTRO_INVALIDO_STATUS=422 + WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_STATUS=422 + WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_MSG_NOME=sim + WEB_CADASTRO_VALIDO_ENTROU=sim + WEB_RECOMENDACOES_STATUS=200 + WEB_RECOMENDACOES_PLACEHOLDER=ausente + WEB_RECOMENDACOES_PRECO=sim + WEB_VINHO_PLACEHOLDER=ausente + WEB_ENCERRADO=sim)" >> "$RES"
+echo "- Sondas autenticadas em produção (Run #37) — veredito do passo: $WEB_PROVAS_OK (exige WEB_LOGIN=ok + WEB_PREF_EDIT_STATUS=200 + WEB_PREF_CAMPOS=sim + WEB_PREF_FORM_ACTION=ok + WEB_PREF_CAMPOS_NOMES=sim + WEB_PREF_UPDATE_STATUS=302 + WEB_PREF_UPDATE_VALOR=sim + WEB_CADASTRO_INVALIDO_STATUS=422 + WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_STATUS=422 + WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_MSG_NOME=sim + WEB_CADASTRO_VALIDO_ENTROU=sim + WEB_RECOMENDACOES_STATUS=200 + WEB_RECOMENDACOES_PLACEHOLDER=ausente + WEB_RECOMENDACOES_PRECO=sim + WEB_VINHO_PLACEHOLDER=ausente + WEB_ENCERRADO=sim; desde a Run #44, também o motor pelas variáveis: WEB_MEDIA_ZERO=ok + WEB_PREF_COMPLETA_STATUS=302 + WEB_PREF_COMPLETA_NUMEROS=sim + WEB_PREF_COMPLETA_UVAS=sim + WEB_PREF_COMPLETA_REGIOES=sim + WEB_PREF_COMPLETA_NEGATIVO=sim + WEB_GER_TIGHT_PRECOS_OK=sim + WEB_GER_TIGHT_NOTAS_OK=sim + WEB_GER_TIGHT_ALVO=sim + WEB_GER_TIGHT_PORQUE=sim + WEB_GER_REGEN_COUNT_OK=sim + WEB_GER_REGEN_MUDOU=sim + WEB_GER_SINAL_SCORE=sim)" >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
