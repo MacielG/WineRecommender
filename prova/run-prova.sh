@@ -597,6 +597,87 @@
 # 'uninitialized constant
 # SidekiqScheduler::SidekiqSchedulerServerMiddleware' — decisão
 # pendente do Guilherme, item próprio.
+# Run #35 (23/12/2026): REPRODUÇÃO + MEDIÇÃO dos itens A e B da
+# ampliação de escopo (ordem dele, ~02:17) — L1 (Sidekiq morto sem
+# supervisão) e L3 (trabalho pesado serializado no start), da
+# auditoria de documentação registrada no manifest.md. ESTA RUN É
+# SÓ HARNESS (app intocado): o passo 3f ganha as asserções e as
+# medições que os dois itens exigem, roda contra o app COMO ESTÁ, e
+# a previsão nominal é ele VERMELHO nas asserções novas — essa é a
+# reprodução. A correção entra na Run #36 sob esta mesma harness.
+# DIAGNÓSTICO DO ITEM A, na fonte primária (artefatos publicados
+# das gems, desempacotados e varridos nesta rodada): a constante
+# SidekiqScheduler::SidekiqSchedulerServerMiddleware NÃO EXISTE na
+# sidekiq-scheduler 6.0.2 instalada (grep no artefato: zero
+# ocorrências de "ServerMiddleware"; idem nos artefatos 2.2.2 e
+# 3.1.0 conferidos) — a gem se autorregistra pelo próprio
+# lib/sidekiq-scheduler.rb (Sidekiq.configure_server +
+# config.on(:startup), linhas 11-13 da 6.0.2), sem middleware
+# manual nenhum; o README da 6.0.2 nem menciona middleware, e a
+# agenda mora na seção :scheduler: da config do Sidekiq. O
+# config/initializers/sidekiq.rb do app carrega DUAS referências a
+# APIs inexistentes nas gems instaladas: o chain.add da constante
+# (linha 4 — é ela que mata o worker no boot, porque
+# configure_server só executa em processo servidor; o processo web
+# nunca tropeçou nela) e o config.schedule_file= (linha 6 —
+# método que não existe NEM no sidekiq 7.3.9 NEM na
+# sidekiq-scheduler 6.0.2, grep nos dois artefatos; hoje é inerte
+# só porque config/sidekiq_scheduler.yml não existe no repo — é a
+# próxima mina do mesmo tipo se o arquivo aparecer). A correção
+# (Run #36) remove as duas referências e mantém o config.redis.
+# ITEM B, premissa verificada por leitura (master 16ffc167):
+# HealthChecksController#index é RASO (render json, sem banco nem
+# Redis; ApplicationController só tem authenticate_user!, pulado
+# na rota) — a porta pode abrir ANTES do prepare sem a sonda do
+# Render tocar dependência fria. E a spec oficial do Blueprint
+# (render.com/docs/blueprint-spec, lida em 23/12/2026) confirma o
+# initialDeployHook pra web services (sem exclusão de Docker):
+# "runs this command after a service's first successful deploy...
+# only once per service instance" — o serviço da demo NUNCA teve
+# deploy com sucesso, então o próximo deploy Live é o primeiro e o
+# gancho dispara nele. Desenho da correção (Run #36): hook com
+# db:prepare + demo_setup (uma vez, pós-primeiro-deploy);
+# bin/demo-start.sh reescrito — Puma e Sidekiq sobem PRIMEIRO sob
+# um supervisor bash honesto (o trap ... EXIT atual é código
+# morto: o exec substitui o bash; no desenho novo, a morte de
+# QUALQUER filho derruba o serviço com o motivo no log, pro Render
+# reiniciar — fila morta em silêncio atrás de serviço "Live" é a
+# classe que a L1 nomeia), e o setup (db:prepare + demo_setup,
+# idempotentes) roda PÓS-BOOT em paralelo, com o desfecho gravado
+# em tmp/demo-setup-status.txt e nomeado no log, sem bloquear a
+# porta. O comportamento da demo se mantém: instância nova termina
+# com conta demo + relatório disponíveis.
+# O QUE O 3F GANHA NESTA RUN (e passa a exigir no veredito):
+# DEMO_START_TEMPO_PORTA_S (do lançamento do demo-start ao
+# primeiro /health 200 — a medida "antes" da L3, sob o script
+# serializado atual); DEMO_START_PORTA_ANTES_DO_SETUP (o arquivo
+# de status do setup já dizia "ok" quando a porta abriu? no
+# desenho atual o arquivo nem existe: porta SEMPRE depois do
+# setup); DEMO_START_SIDEKIQ_VIVO e DEMO_START_JOB_FILA (runner de
+# conferência: espera a conta demo, lê o Sidekiq::ProcessSet no
+# Redis e enfileira um GenerateReportJob DE VERDADE via
+# perform_async, esperando o status do relatório virar completed —
+# executado — ou estourar o prazo — nao-executou); RSS dos dois
+# processos pelo /proc (classificação pelo título do processo —
+# "puma ..."/"sidekiq ..." —, que o cmdline do próprio shell do
+# exec não casa; a lição da Run #31), com o teto de 512 MB nomeado
+# ao lado (medição, NÃO portão: quem decide é a leitura, e a
+# harness não é o Render); DEMO_START_SETUP_STATUS (o desfecho do
+# setup pós-boot, esperado pelo passo); e o teste de SUPERVISÃO:
+# com o worker vivo, o passo o derruba (TERM no pid do título
+# "sidekiq ...") e exige o serviço INTEIRO fora do ar em seguida
+# (DEMO_START_SUPERVISAO=derrubou-tudo) — no desenho atual, sem
+# worker vivo, o teste registra sem-worker-vivo. O veredito do 3f
+# passa a exigir, além do que já exigia: SIDEKIQ_VIVO=sim +
+# JOB_FILA=executado + SETUP_STATUS=ok + SUPERVISAO=
+# derrubou-tudo. Previsão nominal DESTA run: suíte, prepare/boot/
+# HTTP, smoke e as asserções antigas do 3f verdes como na Run #34;
+# as novas VERMELHAS — SIDEKIQ_VIVO=nao (ProcessSet 0: o worker
+# morre no boot), JOB_FILA=nao-executou (o job fica parado na fila
+# os 120 s da espera), SETUP_STATUS=sem-arquivo, SUPERVISAO=
+# sem-worker-vivo, RSS_SIDEKIQ_KB=0 — e DEMO_START_OK=nao, NÃO
+# PROVADO só pelas asserções novas. Se elas ficarem verdes SEM a
+# correção, o diagnóstico está errado e a rodada para nomeando.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1086,6 +1167,53 @@ echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exi
 # DEMO_START_ERRO_TAGGED=nao e DEMO_START_HEALTH_DIRETO em {200, 308}.
 # Mecanismo, prova dirigida e previsão no cabeçalho da Run #33, no topo
 # deste arquivo.
+# Runs #35/#36: o passo ganha as asserções dos itens A (L1) e B (L3) —
+# tempo até a porta abrir, porta antes do setup, worker vivo no Redis
+# (Sidekiq::ProcessSet), job enfileirado→executado de ponta a ponta,
+# RSS dos dois processos contra o teto de 512 MB (medição, não portão),
+# status do setup pós-boot e o teste de supervisão (derrubar o worker
+# tem de derrubar o serviço inteiro). O veredito passa a exigi-las.
+# Diagnóstico, desenho e previsões nos cabeçalhos das Runs #35/#36, no
+# topo deste arquivo.
+# Runner da conferência da fila (Runs #35/#36): gravado no contêiner
+# antes da partida. Ele espera a conta demo existir (no desenho novo o
+# setup é pós-boot e paralelo à porta), lê quantos processos Sidekiq
+# estão registrados no Redis (Sidekiq::ProcessSet — o heartbeat do
+# worker) e enfileira um GenerateReportJob de verdade, esperando o
+# relatório concluir. As linhas JOB_* são a medição; o passo deriva
+# delas DEMO_START_SIDEKIQ_VIVO e DEMO_START_JOB_FILA.
+$COMPOSE_PROVA exec -T prova sh -c "cat > /tmp/job_fila.rb" <<'JOBEOF'
+limite_conta = Time.now + 150
+demo = nil
+while Time.now < limite_conta
+  demo = User.find_by(email: "demo@winerecommender.app")
+  break if demo
+  sleep 3
+end
+if demo.nil?
+  puts "JOB_FILA=sem-conta-demo"
+else
+  processos = begin
+    Sidekiq::ProcessSet.new.size
+  rescue => e
+    puts "JOB_PROCESSSET_ERRO=#{e.class}"
+    -1
+  end
+  puts "JOB_SIDEKIQ_PROCESSOS=#{processos}"
+  relatorio = demo.reports.create!(report_type: "pdf")
+  GenerateReportJob.perform_async(relatorio.id)
+  puts "JOB_ENFILEIRADO_ID=#{relatorio.id}"
+  limite_job = Time.now + 120
+  status = relatorio.status
+  while Time.now < limite_job
+    status = relatorio.reload.status
+    break if %w[completed failed].include?(status.to_s)
+    sleep 3
+  end
+  puts "JOB_STATUS_FINAL=#{status}"
+  puts(status.to_s == "completed" ? "JOB_FILA=executado" : "JOB_FILA=nao-executou")
+end
+JOBEOF
 $COMPOSE_PROVA exec -T prova bash -c '
   export RAILS_ENV=production
   export RESEND_API_KEY=re_dummy_partida_demo
@@ -1107,6 +1235,8 @@ $COMPOSE_PROVA exec -T prova bash -c '
   export MALLOC_ARENA_MAX=2
   HOST_DEMO=wine-recommender-h3bi.onrender.com
   rm -rf tmp/pids
+  rm -f tmp/demo-setup-status.txt
+  T0=$(date +%s)
   setsid bash bin/demo-start.sh > /tmp/demo-start.log 2>&1 &
   START_PID=$!
   code=000
@@ -1128,6 +1258,21 @@ $COMPOSE_PROVA exec -T prova bash -c '
   done
   echo "DEMO_START_HEALTH=$code"
   echo "DEMO_START_TENTATIVAS=$tentativas"
+  # Tempo até a porta abrir (Runs #35/#36 — a medida da L3): do
+  # lançamento do demo-start ao primeiro /health 200.
+  if [ "$code" = "200" ]; then
+    echo "DEMO_START_TEMPO_PORTA_S=$(( $(date +%s) - T0 ))"
+  else
+    echo "DEMO_START_TEMPO_PORTA_S=sem-200"
+  fi
+  # A porta abriu ANTES de o setup pós-boot concluir? (Item B: no
+  # desenho serializado antigo, o arquivo de status nem existe e a
+  # porta só abria depois de todo o setup — "nao" honesto.)
+  if [ -f tmp/demo-setup-status.txt ] && grep -q "^rodando" tmp/demo-setup-status.txt; then
+    echo "DEMO_START_PORTA_ANTES_DO_SETUP=sim"
+  else
+    echo "DEMO_START_PORTA_ANTES_DO_SETUP=nao"
+  fi
   if grep -q "undefined method .tagged. for an instance of Logger::Formatter" /tmp/demo-start.log 2>/dev/null; then
     echo "DEMO_START_ERRO_TAGGED=sim"
   else
@@ -1149,12 +1294,100 @@ $COMPOSE_PROVA exec -T prova bash -c '
   else
     echo "DEMO_START_PIDFILE=ausente"
   fi
+  # RSS dos dois processos (Runs #35/#36 — a nota de memória da L1):
+  # varre o /proc classificando pelo TÍTULO do processo (o Puma e o
+  # Sidekiq reescrevem o próprio cmdline pra "puma ..."/"sidekiq ..."),
+  # que o cmdline do shell deste exec — "bash -c ..." — não casa (a
+  # lição da Run #31). Medição contra o teto de 512 MB do Free,
+  # nomeado ao lado; NÃO é portão do veredito.
+  rss_puma=0
+  rss_sidekiq=0
+  sidekiq_pid_vivo=
+  for d in /proc/[0-9]*; do
+    pid=${d#/proc/}
+    [ -r "$d/cmdline" ] || continue
+    titulo=$(tr "\0" " " < "$d/cmdline" 2>/dev/null)
+    rss=$(awk "/^VmRSS:/ {print \$2}" "$d/status" 2>/dev/null)
+    [ -n "$rss" ] || continue
+    case "$titulo" in
+      "puma "*) rss_puma=$(( rss_puma + rss )) ;;
+      "sidekiq "*) rss_sidekiq=$(( rss_sidekiq + rss )); [ -z "$sidekiq_pid_vivo" ] && sidekiq_pid_vivo=$pid ;;
+    esac
+  done
+  echo "DEMO_START_RSS_PUMA_KB=$rss_puma"
+  echo "DEMO_START_RSS_SIDEKIQ_KB=$rss_sidekiq"
+  echo "DEMO_START_RSS_TOTAL_KB=$(( rss_puma + rss_sidekiq ))"
+  echo "DEMO_START_RSS_LIMITE_512MB_KB=524288"
   if kill -0 "$START_PID" 2>/dev/null; then
     echo "DEMO_START_PROCESSO_VIVO=sim"
-    kill -TERM -- "-$START_PID" 2>/dev/null || kill "$START_PID" 2>/dev/null || true
-    sleep 4
   else
     echo "DEMO_START_PROCESSO_VIVO=nao"
+  fi
+  # Fila de ponta a ponta (Runs #35/#36 — a asserção central da L1):
+  # o runner enfileira um GenerateReportJob de verdade e espera o
+  # relatório concluir; com o worker morto, o job fica parado na fila.
+  if [ "$code" = "200" ]; then
+    saida_job=$(bundle exec rails runner /tmp/job_fila.rb 2>&1)
+    echo "$saida_job" | grep -E "^JOB_" || true
+    if echo "$saida_job" | grep -q "^JOB_FILA="; then
+      job_fila=$(echo "$saida_job" | sed -n "s/^JOB_FILA=//p" | head -n 1)
+      job_processos=$(echo "$saida_job" | sed -n "s/^JOB_SIDEKIQ_PROCESSOS=//p" | head -n 1)
+    else
+      echo "--- runner da fila sem linhas JOB_ (trecho final da saída) ---"
+      echo "$saida_job" | tail -n 15
+      job_fila=erro-runner
+      job_processos=nao-medido
+    fi
+  else
+    job_fila=sem-porta
+    job_processos=nao-medido
+  fi
+  if [ -n "$job_processos" ] && [ "$job_processos" != "nao-medido" ] && [ "$job_processos" -ge 1 ] 2>/dev/null; then
+    echo "DEMO_START_SIDEKIQ_VIVO=sim"
+  else
+    echo "DEMO_START_SIDEKIQ_VIVO=nao"
+  fi
+  echo "DEMO_START_JOB_FILA=$job_fila"
+  # Desfecho do setup pós-boot (Item B): espera o arquivo de status
+  # sair de "rodando" (até ~120 s). No desenho antigo o arquivo não
+  # existe: sem-arquivo é a medição honesta dele.
+  setup_status=sem-arquivo
+  for i in $(seq 1 60); do
+    if [ -f tmp/demo-setup-status.txt ]; then
+      setup_status=$(cat tmp/demo-setup-status.txt)
+      [ "$setup_status" != "rodando" ] && break
+    fi
+    sleep 2
+  done
+  echo "DEMO_START_SETUP_STATUS=$setup_status"
+  # Teste de supervisão (Item A): com o worker vivo, derruba SÓ ele
+  # (TERM no pid do título "sidekiq ...") e exige o serviço inteiro
+  # fora do ar em seguida — o supervisor honesto derruba tudo e o
+  # Render reiniciaria; o desenho antigo (exec no Puma, trap morto)
+  # nem tem worker vivo pra derrubar.
+  if [ -n "$sidekiq_pid_vivo" ]; then
+    kill -TERM "$sidekiq_pid_vivo" 2>/dev/null || true
+    derrubou=nao
+    for i in $(seq 1 20); do
+      if ! kill -0 "$START_PID" 2>/dev/null; then
+        derrubou=sim
+        break
+      fi
+      sleep 2
+    done
+    if [ "$derrubou" = "sim" ]; then
+      echo "DEMO_START_SUPERVISAO=derrubou-tudo"
+    else
+      echo "DEMO_START_SUPERVISAO=falhou"
+    fi
+  else
+    echo "DEMO_START_SUPERVISAO=sem-worker-vivo"
+  fi
+  # Derrubada do que sobrou (o caminho de sempre: TERM no grupo,
+  # KILL se a porta seguir respondendo).
+  if kill -0 "$START_PID" 2>/dev/null; then
+    kill -TERM -- "-$START_PID" 2>/dev/null || kill "$START_PID" 2>/dev/null || true
+    sleep 4
   fi
   code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" http://localhost:3002/health || true)
   code_depois=${code_depois:-000}
@@ -1189,15 +1422,21 @@ if grep -q '^DEMO_START_HEALTH=200$' prova/logs/demo-start.log \
   && grep -q '^DEMO_START_PIDFILE=presente$' prova/logs/demo-start.log \
   && grep -q '^DEMO_START_ERRO_TAGGED=nao$' prova/logs/demo-start.log \
   && { grep -q '^DEMO_START_HEALTH_DIRETO=200$' prova/logs/demo-start.log \
-    || grep -q '^DEMO_START_HEALTH_DIRETO=308$' prova/logs/demo-start.log; }; then
+    || grep -q '^DEMO_START_HEALTH_DIRETO=308$' prova/logs/demo-start.log; } \
+  && grep -q '^DEMO_START_SIDEKIQ_VIVO=sim$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_JOB_FILA=executado$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_SETUP_STATUS=ok$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_SUPERVISAO=derrubou-tudo$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_PROCESSO_VIVO=sim$' prova/logs/demo-start.log \
+  && grep -q '^DEMO_START_ENCERRADO=sim$' prova/logs/demo-start.log; then
   DEMO_START_OK=sim
 fi
-echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33)" >> "$RES"
+echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33 — + DEMO_START_SIDEKIQ_VIVO=sim + DEMO_START_JOB_FILA=executado + DEMO_START_SETUP_STATUS=ok + DEMO_START_SUPERVISAO=derrubou-tudo + DEMO_START_PROCESSO_VIVO=sim + DEMO_START_ENCERRADO=sim, desde a Run #35; TEMPO_PORTA/RSS são medições registradas, não portões)" >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
 if [ "$HTTP_STATUS" = "200" ] && [ "$RSPEC_EXIT" -eq 0 ] && [ "$PROD_SMOKE_OK" = "sim" ] && [ "$DEMO_START_OK" = "sim" ]; then
-  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render e com a sonda direta sem X-Forwarded-Proto respondida pelo app).**" >> "$RES"
+  echo "**Veredito: FUNÇÃO PROVADA — boot + HTTP $HTTP_STATUS em /health, RSpec verde ($RSPEC_SUMMARY), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render, com a sonda direta sem X-Forwarded-Proto respondida pelo app, o worker Sidekiq vivo no Redis, um job enfileirado e executado de ponta a ponta, o setup pós-boot concluído e a supervisão derrubando o serviço inteiro quando o worker morre).**" >> "$RES"
 else
   echo "**Veredito: NÃO PROVADO nesta execução — HTTP=$HTTP_STATUS, RSpec exit=$RSPEC_EXIT ($RSPEC_SUMMARY), smoke de produção=$PROD_SMOKE_OK, partida da demo=$DEMO_START_OK. Diagnóstico nos logs acima.**" >> "$RES"
 fi
