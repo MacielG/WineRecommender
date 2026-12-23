@@ -1,0 +1,45 @@
+# Blueprint da demonstração pública do WineRecommender (custo zero).
+#
+# Como usar: no Render, New > Blueprint, conectar este repositório e
+# preencher os três valores marcados com "sync: false" — o endereço do
+# banco (Neon), o endereço da fila (Upstash) e a chave de e-mail
+# (Resend), criados nas contas gratuitas de cada um. Nenhum dos quatro
+# serviços pede cartão no plano gratuito: estourar a cota suspende o
+# serviço até o ciclo virar, nunca gera fatura.
+services:
+  - type: web
+    name: wine-recommender
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: bash bin/demo-start.sh
+    healthCheckPath: /health
+    # Inicialização UMA vez, depois do primeiro deploy com sucesso
+    # (spec do Blueprint: initialDeployHook roda uma única vez por
+    # instância, feito pra seed/init): prepara o banco e semeia a demo
+    # na instância nova, FORA do caminho de boot. Este serviço nunca
+    # teve um deploy com sucesso, então o gancho dispara no primeiro
+    # deploy que ficar Live. O bin/demo-start.sh mantém um setup
+    # pós-boot idempotente como rede de garantia de todo boot (é ele
+    # que cobre migration nova em deploy seguinte, onde o gancho não
+    # roda de novo) — os dois caminhos conferem antes de criar.
+    initialDeployHook: bundle exec rails db:prepare && bundle exec rails runner bin/demo_setup.rb
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: RAILS_SERVE_STATIC_FILES
+        value: "1"
+      - key: MAILER_FROM
+        value: onboarding@resend.dev
+      - key: MAILER_PROTOCOL
+        value: https
+      - key: MALLOC_ARENA_MAX
+        value: "2"

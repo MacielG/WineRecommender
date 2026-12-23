@@ -678,6 +678,64 @@
 # sem-worker-vivo, RSS_SIDEKIQ_KB=0 — e DEMO_START_OK=nao, NÃO
 # PROVADO só pelas asserções novas. Se elas ficarem verdes SEM a
 # correção, o diagnóstico está errado e a rodada para nomeando.
+# Run #36 (23/12/2026): CORREÇÃO dos itens A (L1) e B (L3) sob a
+# harness da Run #35. A Run #35 REPRODUZIU os dois itens no 3f:
+# suíte 92/92, prepare/boot/HTTP, smoke e as asserções antigas do
+# 3f verdes; as novas VERMELHAS como previsto —
+# DEMO_START_SIDEKIQ_VIVO=nao, DEMO_START_JOB_FILA=nao-executou
+# (o runner enfileirou o relatório nº 2 e ele ficou "pending" os
+# 120 s inteiros: fila morta com o serviço de pé, a falha exata da
+# L1), DEMO_START_SETUP_STATUS=sem-arquivo, DEMO_START_SUPERVISAO=
+# sem-worker-vivo, DEMO_START_RSS_SIDEKIQ_KB=0 — e as medidas
+# "antes" da L3: DEMO_START_TEMPO_PORTA_S=8 (partida serializada:
+# prepare + setup + Puma antes da porta, na harness de banco local
+# e CPU cheia — piso, não o número do Render) e
+# DEMO_START_PORTA_ANTES_DO_SETUP=nao. RSS do Puma sozinho:
+# 159.872 KB (~156 MB) dos 524.288 KB do teto — a nota de memória
+# da L1 ganha o primeiro número medido. DEMO_START_OK=nao, NÃO
+# PROVADO só pelas asserções novas.
+# DOIS achados da própria harness na Run #35, corrigidos NESTA:
+# (1) o runner da fila leu JOB_PROCESSSET_ERRO=NameError —
+# Sidekiq::ProcessSet mora em sidekiq/api, que um runner comum NÃO
+# carrega (quem carrega é o launcher do servidor); a conclusão da
+# #35 estava certa por outra via (o worker morto não registra
+# processo nenhum), mas sem o require a leitura marcaria nao até
+# com o worker vivo. O runner ganha require "sidekiq/api" no topo.
+# (2) nada — o resto das medições se comportou como desenhado.
+# A CORREÇÃO (nesta rodada, master + espelhos): (a)
+# config/initializers/sidekiq.rb — removidas as DUAS referências a
+# APIs inexistentes nas gems instaladas (o chain.add da constante
+# SidekiqSchedulerServerMiddleware, que não existe na
+# sidekiq-scheduler 6.0.2 — grep no artefato publicado — e o
+# config.schedule_file=, que não existe nem no sidekiq 7.3.9 nem
+# na 6.0.2), mantido o config.redis dos dois blocos, com o
+# mecanismo comentado no arquivo; (b) bin/demo-start.sh REESCRITO
+# no desenho L1+L3: Puma e Sidekiq sobem PRIMEIRO como filhos
+# supervisionados (sem exec: o script é o supervisor — a morte de
+# qualquer filho derruba o serviço com o motivo no log e código de
+# falha, pro Render reiniciar; o desligamento por TERM é repassado
+# pros dois e esperado, dentro do default de 30 s da spec), e o
+# setup (db:prepare + demo_setup, idempotentes) roda PÓS-BOOT em
+# paralelo, gravando o desfecho em tmp/demo-setup-status.txt sem
+# bloquear a porta e sem derrubar quem já serve se falhar; (c)
+# render.yaml ganha o initialDeployHook (db:prepare + demo_setup,
+# uma vez após o primeiro deploy com sucesso — spec do Blueprint
+# conferida ao vivo; este serviço nunca teve deploy com sucesso,
+# então o gancho dispara no primeiro Live; o pós-boot do start é a
+# rede idempotente que cobre os boots seguintes e migration nova).
+# Previsão nominal DESTA run: tudo verde como na Run #34, e o 3f
+# com DEMO_START_SIDEKIQ_VIVO=sim (ProcessSet ≥ 1),
+# DEMO_START_JOB_FILA=executado (o relatório enfileirado conclui
+# pelo worker), DEMO_START_SETUP_STATUS=ok,
+# DEMO_START_SUPERVISAO=derrubou-tudo (o TERM só no worker derruba
+# o serviço inteiro), DEMO_START_PORTA_ANTES_DO_SETUP=sim e
+# DEMO_START_TEMPO_PORTA_S MENOR que os 8 s da Run #35 (a porta não
+# espera mais prepare+setup), RSS dos dois processos medido contra
+# o teto de 524.288 KB, DEMO_START_OK=sim e o veredito FUNÇÃO
+# PROVADA. Limites que seguem nomeados: a prova roda na imagem da
+# harness (não na do Render) e o initialDeployHook em si só se
+# prova no deploy real — o que a prova cobre é o caminho do start,
+# que é o comportamento de todo boot.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1183,6 +1241,7 @@ echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exi
 # relatório concluir. As linhas JOB_* são a medição; o passo deriva
 # delas DEMO_START_SIDEKIQ_VIVO e DEMO_START_JOB_FILA.
 $COMPOSE_PROVA exec -T prova sh -c "cat > /tmp/job_fila.rb" <<'JOBEOF'
+require "sidekiq/api"
 limite_conta = Time.now + 150
 demo = nil
 while Time.now < limite_conta
