@@ -458,6 +458,31 @@
 # prepare/boot/HTTP e smoke de produção como na Run #30;
 # passo 3f verde (DEMO_START_HEALTH=200 +
 # DEMO_START_PIDFILE=presente + DEMO_START_ENCERRADO=sim).
+# Run #32 (23/12/2026): ajuste SÓ DA HARNESS no passo 3f (app
+# intocado; a correção do pidfile já está na master 4590368f).
+# Medido na Run #31 (51248081938): suíte 92/92 nas duas
+# execuções, smoke de produção verde e, no 3f,
+# DEMO_START_PIDFILE=presente — A CORREÇÃO DO APP ESTÁ PROVADA
+# (o pidfile foi gravado com tmp/pids removido antes). O passo
+# fechou DEMO_START_OK=nao por DOIS defeitos do próprio passo,
+# ambos medidos: (1) DEMO_START_HEALTH=308 nas 120 tentativas —
+# o production.rb:51 tem config.force_ssl = true e a sonda
+# batia em http puro no contêiner; no Render isto não morde
+# porque a borda termina o TLS e entrega a requisição com
+# X-Forwarded-Proto: https, que é como o app a enxerga. O app
+# estava DE PÉ e servindo (308 é o redirect do próprio Rails;
+# DEMO_START_PROCESSO_VIVO=sim). Correção da sonda: o curl do
+# 3f passa a enviar X-Forwarded-Proto: https — a mesma
+# requisição que a borda do Render entrega ao contêiner.
+# (2) exit 143 do passo e as linhas DEMO_START_ENCERRADO/log
+# ausentes: a varredura do /proc por "sidekiq" casava o
+# cmdline do próprio shell do exec (o texto inteiro do bash -c
+# contém a palavra) e o passo se matava com SIGTERM.
+# Correção: a partida sobe com setsid (grupo de processos
+# próprio) e a derrubada é por GRUPO (TERM, KILL se preciso) —
+# some a varredura do /proc. Previsão nominal: tudo como na
+# Run #31, com o 3f verde por inteiro (HEALTH=200 em poucas
+# tentativas, PIDFILE=presente, ENCERRADO=sim, log gravado).
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -923,9 +948,15 @@ echo "- Smoke de produção (Run #29) — veredito do passo: $PROD_SMOKE_OK (exi
 # smoke dele, não a partida real. A sonda espera o /health responder 200
 # (ou o processo cair, com o trecho do log gravado no resultado), confere
 # o pidfile GRAVADO (tmp/pids/demo-server.pid — a asserção da regressão) e
-# derruba o processo no fim: o Puma pelo pid do script (o `exec` do
-# demo-start.sh faz o pid do script virar o Puma) e o Sidekiq irmão por
-# varredura do /proc (a imagem slim não garante pkill).
+# derruba tudo no fim. Dois cuidados medidos na Run #31: (a) a sonda
+# envia X-Forwarded-Proto: https — o production.rb liga force_ssl e, sem
+# o cabeçalho, o app responde 308 ao http puro do contêiner; no Render a
+# borda termina o TLS e é exatamente esse cabeçalho que ela entrega, ou
+# seja, a sonda mede a requisição como o visitante a faz; (b) a partida
+# sobe com setsid (grupo de processos próprio) e a derrubada é por GRUPO
+# — a primeira versão do passo varria o /proc por "sidekiq" e matava o
+# próprio shell do exec (o cmdline dele contém o texto do passo inteiro),
+# fechando o passo com exit 143 antes de gravar o encerramento.
 # Limite nomeado: o passo roda na imagem da harness (Dockerfile.prova),
 # não na imagem do app do Render — o build da imagem do app é o passo 1
 # deste script e o deploy em si é do Render; o que o 3f cobre é a classe
@@ -939,7 +970,7 @@ $COMPOSE_PROVA exec -T prova bash -c '
   export MAILER_FROM=onboarding@resend.dev
   export PORT=3002
   rm -rf tmp/pids
-  bash bin/demo-start.sh > /tmp/demo-start.log 2>&1 &
+  setsid bash bin/demo-start.sh > /tmp/demo-start.log 2>&1 &
   START_PID=$!
   code=000
   tentativas=0
@@ -948,7 +979,7 @@ $COMPOSE_PROVA exec -T prova bash -c '
     if ! kill -0 "$START_PID" 2>/dev/null; then
       break
     fi
-    code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health || true)
+    code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
     code=${code:-000}
     [ "$code" = "200" ] && break
     sleep 2
@@ -962,19 +993,19 @@ $COMPOSE_PROVA exec -T prova bash -c '
   fi
   if kill -0 "$START_PID" 2>/dev/null; then
     echo "DEMO_START_PROCESSO_VIVO=sim"
-    kill "$START_PID" 2>/dev/null || true
-    sleep 3
+    kill -TERM -- "-$START_PID" 2>/dev/null || kill "$START_PID" 2>/dev/null || true
+    sleep 4
   else
     echo "DEMO_START_PROCESSO_VIVO=nao"
   fi
-  for p in /proc/[0-9]*; do
-    if grep -qa "sidekiq" "$p/cmdline" 2>/dev/null; then
-      kill "${p#/proc/}" 2>/dev/null || true
-    fi
-  done
-  sleep 2
-  code_depois=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health || true)
+  code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
   code_depois=${code_depois:-000}
+  if [ "$code_depois" != "000" ]; then
+    kill -KILL -- "-$START_PID" 2>/dev/null || true
+    sleep 2
+    code_depois=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://localhost:3002/health || true)
+    code_depois=${code_depois:-000}
+  fi
   if [ "$code_depois" = "000" ]; then
     echo "DEMO_START_ENCERRADO=sim"
   else
