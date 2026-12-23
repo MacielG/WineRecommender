@@ -2,9 +2,13 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 
-// Bootstrap
+// Bootstrap — instância ÚNICA via importmap (correção nº 6,
+// minoria ii): o namespace é importado com nome porque o código
+// abaixo usa bootstrap.Popover/bootstrap.Tooltip; antes, quem
+// respondia por esse nome era o bundle global do CDN no layout,
+// que duplicava os handlers do ESM e quebrava o clique dos menus.
 import '@popperjs/core'
-import 'bootstrap'
+import * as bootstrap from 'bootstrap'
 
 // Chartkick (already loaded via cdn in layout)
 
