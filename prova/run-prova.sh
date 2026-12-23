@@ -914,6 +914,30 @@
 # run torna permanente no 3g o trecho da exceção do log do
 # servidor pra essa tela — a causa exata entra no resultado e o
 # conserto vem na run seguinte, com a previsão refeita.
+# Run #43 (23/12/2026): CONSERTO final do defeito A + a sonda (a)
+# ganha o update de verdade. A Run #42 nomeou a segunda camada do
+# defeito com a exceção no log: ActionView::Template::Error
+# (undefined method `preferences[grape_types]' for an instance of
+# User) — os helpers do builder (collection_check_boxes e
+# number_field) com método :"preferences[...]" chamam public_send
+# nesse nome, que o User não tem; e o nome de campo que gerariam
+# (user[preferences[grape_types]]) nem casaria com o permit
+# aninhado do controller (user[preferences][grape_types]). A view
+# nunca tinha renderizado além da linha 6 em produção, então a
+# camada ficou escondida atrás da inferência do user_path. O
+# conserto: os quatro campos de preferências viram helpers com o
+# nome explícito user[preferences][...] (check_box_tag com o
+# estado lido de @user.preferences, hidden_field_tag vazio como o
+# collection emitiria, number_field_tag com o valor atual) —
+# campos, rótulos, valores e o destino do update intactos. A
+# sonda (a) passa a exercitar o caminho inteiro: PATCH com
+# max_price=999 e a releitura da tela com o valor gravado, e os
+# nomes user[preferences][...] pinados no HTML. Previsão nominal:
+# tudo verde como na Run #42, e WEB_PREF_EDIT_STATUS=200,
+# WEB_PREF_CAMPOS=sim, WEB_PREF_FORM_ACTION=ok,
+# WEB_PREF_CAMPOS_NOMES=sim, WEB_PREF_UPDATE_STATUS=302,
+# WEB_PREF_UPDATE_VALOR=sim — WEB_PROVAS_OK=sim, FUNÇÃO PROVADA,
+# e a correção nº 5 fecha com os três defeitos mortos na harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1725,7 +1749,13 @@ echo "- Partida real da demo (Run #31) — veredito do passo: $DEMO_START_OK (ex
 #   (a) login da conta demo + GET /user_preferences/:id/edit → 200,
 #       com os campos de preço máximo e nota mínima e a action do
 #       form apontando pra rota real (a regressão do defeito A é o
-#       form_with inferindo user_path, rota inexistente);
+#       form_with inferindo user_path, rota inexistente); desde a
+#       Run #43, também o UPDATE de verdade (PATCH com max_price
+#       novo e a releitura da tela mostrando o valor gravado) e os
+#       nomes user[preferences][...] no HTML — o contrato que o
+#       controller permite, que os helpers do builder com método
+#       :"preferences[...]" quebravam duas vezes (public_send num
+#       método inexistente e nome que não casava com o permit);
 #   (b) três POSTs /users com o Accept que o Turbo envia: inválido
 #       deliberado (senha curta + confirmação distinta, COM nome) e
 #       os insumos exatos do teste do dono (e-mail com plus, SEM
@@ -1892,6 +1922,41 @@ echo "WEB_PREF_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-pref.html | head
 # o log junto e a causa exata ficou fora do alcance do resultado.
 echo "--- exceção da tela de preferências (log do servidor) ---"
 grep -E 'Started GET "/user_preferences|Template::Error|NoMethodError|undefined method' /tmp/web-start.log | head -n 12
+if grep -q 'name="user\[preferences\]\[grape_types\]' /tmp/web-pref.html && grep -q 'name="user\[preferences\]\[max_price\]"' /tmp/web-pref.html; then
+  echo "WEB_PREF_CAMPOS_NOMES=sim"
+else
+  echo "WEB_PREF_CAMPOS_NOMES=nao"
+fi
+# (a2) O update de verdade (Run #43): a tela abrir não basta — o
+# critério da demo é a preferência MUDAR e ficar gravada. POST com
+# _method=patch (o que o form local faz), o token CSRF do próprio
+# form e os dois escalares com max_price novo (999); depois a tela
+# é relida e o valor novo tem de estar no campo. Os arrays
+# (grape_types/regions) têm o contrato pinado pelos nomes no HTML
+# acima; aqui vão os escalares pra não limpar os arrays da conta
+# demo no banco da harness.
+if [ -n "$DEMO_ID" ]; then
+  TOK_PREF=$(extrai_token /tmp/web-pref.html)
+  UPDATE_STATUS=$(curl -s -o /tmp/web-pref-update.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" \
+    --data-urlencode "authenticity_token=$TOK_PREF" \
+    --data-urlencode "_method=patch" \
+    --data-urlencode "user[preferences][max_price]=999" \
+    --data-urlencode "user[preferences][min_rating]=3.5" \
+    $BASE/user_preferences/$DEMO_ID)
+  atualiza_sessao /tmp/web-h.txt SESSAO_DEMO
+  PREF2_STATUS=$(curl -s -o /tmp/web-pref2.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" $BASE/user_preferences/$DEMO_ID/edit)
+else
+  UPDATE_STATUS=sem-id
+  PREF2_STATUS=sem-id
+  : > /tmp/web-pref2.html
+fi
+echo "WEB_PREF_UPDATE_STATUS=$UPDATE_STATUS"
+echo "WEB_PREF_RELEITURA_STATUS=$PREF2_STATUS"
+if grep -q 'value="999"' /tmp/web-pref2.html; then
+  echo "WEB_PREF_UPDATE_VALOR=sim"
+else
+  echo "WEB_PREF_UPDATE_VALOR=nao"
+fi
 
 # --- (b) Cadastros ------------------------------------------------------------
 faz_cadastro() {
@@ -2014,6 +2079,9 @@ if grep -q '^WEB_LOGIN=ok$' prova/logs/web-provas.log \
   && grep -q '^WEB_PREF_EDIT_STATUS=200$' prova/logs/web-provas.log \
   && grep -q '^WEB_PREF_CAMPOS=sim$' prova/logs/web-provas.log \
   && grep -q '^WEB_PREF_FORM_ACTION=ok$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_CAMPOS_NOMES=sim$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_UPDATE_STATUS=302$' prova/logs/web-provas.log \
+  && grep -q '^WEB_PREF_UPDATE_VALOR=sim$' prova/logs/web-provas.log \
   && grep -q '^WEB_CADASTRO_INVALIDO_STATUS=422$' prova/logs/web-provas.log \
   && grep -q '^WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim$' prova/logs/web-provas.log \
   && grep -q '^WEB_CADASTRO_TESTE_STATUS=422$' prova/logs/web-provas.log \
@@ -2027,7 +2095,7 @@ if grep -q '^WEB_LOGIN=ok$' prova/logs/web-provas.log \
   && grep -q '^WEB_ENCERRADO=sim$' prova/logs/web-provas.log; then
   WEB_PROVAS_OK=sim
 fi
-echo "- Sondas autenticadas em produção (Run #37) — veredito do passo: $WEB_PROVAS_OK (exige WEB_LOGIN=ok + WEB_PREF_EDIT_STATUS=200 + WEB_PREF_CAMPOS=sim + WEB_PREF_FORM_ACTION=ok + WEB_CADASTRO_INVALIDO_STATUS=422 + WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_STATUS=422 + WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_MSG_NOME=sim + WEB_CADASTRO_VALIDO_ENTROU=sim + WEB_RECOMENDACOES_STATUS=200 + WEB_RECOMENDACOES_PLACEHOLDER=ausente + WEB_RECOMENDACOES_PRECO=sim + WEB_VINHO_PLACEHOLDER=ausente + WEB_ENCERRADO=sim)" >> "$RES"
+echo "- Sondas autenticadas em produção (Run #37) — veredito do passo: $WEB_PROVAS_OK (exige WEB_LOGIN=ok + WEB_PREF_EDIT_STATUS=200 + WEB_PREF_CAMPOS=sim + WEB_PREF_FORM_ACTION=ok + WEB_PREF_CAMPOS_NOMES=sim + WEB_PREF_UPDATE_STATUS=302 + WEB_PREF_UPDATE_VALOR=sim + WEB_CADASTRO_INVALIDO_STATUS=422 + WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_STATUS=422 + WEB_CADASTRO_TESTE_ERRO_VISIVEL=sim + WEB_CADASTRO_TESTE_MSG_NOME=sim + WEB_CADASTRO_VALIDO_ENTROU=sim + WEB_RECOMENDACOES_STATUS=200 + WEB_RECOMENDACOES_PLACEHOLDER=ausente + WEB_RECOMENDACOES_PRECO=sim + WEB_VINHO_PLACEHOLDER=ausente + WEB_ENCERRADO=sim)" >> "$RES"
 
 # --- Veredito -----------------------------------------------------------------
 echo >> "$RES"
