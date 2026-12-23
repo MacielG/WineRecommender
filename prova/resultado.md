@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-23 05:29:16
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51256600687
+- Data (UTC): 2026-12-23 05:46:51
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51259302598
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -13,11 +13,11 @@
 
 Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):
 ```
-time="2026-12-23T05:33:59Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:16Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_POS_PREPARE_WINES_TOTAL=50
-ENTRADA_POS_PREPARE_PRECO_40_80=6
+ENTRADA_POS_PREPARE_PRECO_40_80=4
 ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=4
 ENTRADA_POS_PREPARE_SEARCH_CHATEAU=3
 ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=3
@@ -27,7 +27,7 @@ ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=3
 
 Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):
 ```
-time="2026-12-23T05:34:03Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:19Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_SUITE_WINES_TOTAL=0
@@ -65,7 +65,7 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 0.28645 seconds (files took 1.53 seconds to load)
+Finished in 0.2193 seconds (files took 0.94143 seconds to load)
 4 examples, 0 failures
 
 Randomized with seed 20261221
@@ -80,7 +80,7 @@ D1_CENARIO=report_id=1 report_status_inicial=pending report_type=pdf recommendat
 D1_STATUS_POS_PERFORM=completed
 D1_FILE_PATH="recommendations_20261223.pdf"
 D1_DELIVERIES_DELTA=1
-D1_EMAIL_TO=joyce_schuster@feil.test
+D1_EMAIL_TO=jeromy.bernhard@medhurst-towne.example
 D1_EMAIL_SUBJECT="Your Wine Report is Ready for Download!"
 D1_DIAGNOSTICO=FIM (transação revertida)
 ```
@@ -88,10 +88,10 @@ D1_DIAGNOSTICO=FIM (transação revertida)
 
 Log do boot/HTTP:
 ```
-time="2026-12-23T05:34:09Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:23Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-23T05:34:11.438Z"}
+{"status":"ok","timestamp":"2026-12-23T05:50:25.426Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -128,18 +128,18 @@ SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=sim
 
 Últimas linhas do RSpec:
 ```
-time="2026-12-23T05:34:13Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:27Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <top (required)> at /app/config/environment.rb:5)
 ........../usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ./usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
-.2026-12-23T05:34:15.726Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
-.......PDF's built-in fonts have very limited support for internationalized text.
+.2026-12-23T05:50:28.944Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
+........PDF's built-in fonts have very limited support for internationalized text.
 If you need full UTF-8 support, consider using an external font instead.
 
 To disable this warning, add the following line to your code:
 Prawn::Fonts::AFM.hide_m17n_warning = true
-.........................................................................
+........................................................................
 
 Deprecation Warnings:
 
@@ -153,11 +153,11 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 2.06 seconds (files took 1.63 seconds to load)
+Finished in 1.59 seconds (files took 1.06 seconds to load)
 92 examples, 0 failures
 
 ```
-- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 0 — 92 examples, 0 failures — `prova/rspec-falhas.json` gravado (30113 bytes).
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 0 — 92 examples, 0 failures — `prova/rspec-falhas.json` gravado (30114 bytes).
 - `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
 - Protocolo D3 (Run #24) — reexecução 1 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
 - Protocolo D3 (Run #24) — reexecução 2 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
@@ -166,7 +166,7 @@ Finished in 2.06 seconds (files took 1.63 seconds to load)
 
 Criação dos dados do smoke:
 ```
-time="2026-12-23T05:34:29Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:38Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 SMOKE_USER_ID=129
@@ -176,7 +176,7 @@ SMOKE_WINE_ID=492
 
 Smoke — status por fluxo:
 ```
-time="2026-12-23T05:34:31Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:50:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 SMOKE_BOOT_PROPRIO_HEALTH=200
 SMOKE_UP=500
 SMOKE_HEALTH=200
@@ -194,7 +194,7 @@ SMOKE_TURBO_SIGN_OUT=presente
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-23 05:34:33 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 05:50:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 --- puma do smoke: últimas 15 linhas ---
 => Run `bin/rails server --help` for more startup options
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
@@ -210,7 +210,7 @@ Puma starting in single mode...
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-23 05:34:33 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 05:50:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=sim
 ```
 - Smoke de produção (Run #29) — `rails db:prepare` com RAILS_ENV=production (banco descartável da harness, valores dummy): exit 0
@@ -228,78 +228,52 @@ PROD_DELIVERY_API_KEY_DO_ENV=true
 
 Partida real da demo — medições e log:
 ```
-time="2026-12-23T05:35:03Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T05:51:07Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEMO_START_HEALTH=200
-DEMO_START_TENTATIVAS=5
-DEMO_START_TEMPO_PORTA_S=8
-DEMO_START_PORTA_ANTES_DO_SETUP=nao
+DEMO_START_TENTATIVAS=2
+DEMO_START_TEMPO_PORTA_S=2
+DEMO_START_PORTA_ANTES_DO_SETUP=sim
 DEMO_START_ERRO_TAGGED=nao
 DEMO_START_HEALTH_DIRETO=308
 DEMO_START_PIDFILE=presente
-DEMO_START_RSS_PUMA_KB=159872
-DEMO_START_RSS_SIDEKIQ_KB=0
-DEMO_START_RSS_TOTAL_KB=159872
+DEMO_START_RSS_PUMA_KB=159720
+DEMO_START_RSS_SIDEKIQ_KB=147272
+DEMO_START_RSS_TOTAL_KB=306992
 DEMO_START_RSS_LIMITE_512MB_KB=524288
 DEMO_START_PROCESSO_VIVO=sim
-JOB_PROCESSSET_ERRO=NameError
-JOB_SIDEKIQ_PROCESSOS=-1
+JOB_SIDEKIQ_PROCESSOS=1
 JOB_ENFILEIRADO_ID=2
-JOB_STATUS_FINAL=pending
-JOB_FILA=nao-executou
-DEMO_START_SIDEKIQ_VIVO=nao
-DEMO_START_JOB_FILA=nao-executou
-DEMO_START_SETUP_STATUS=sem-arquivo
-DEMO_START_SUPERVISAO=sem-worker-vivo
+JOB_STATUS_FINAL=completed
+JOB_FILA=executado
+DEMO_START_SIDEKIQ_VIVO=sim
+DEMO_START_JOB_FILA=executado
+DEMO_START_SETUP_STATUS=ok
+DEMO_START_SUPERVISAO=derrubou-tudo
 DEMO_START_ENCERRADO=sim
 --- partida da demo: primeira exceção anunciada no log ---
-Initial credential fetch failed: Aws::InstanceProfileCredentials::TokenRetrivalError
+(nenhuma exceção localizada no log da partida)
+--- partida da demo: últimas 20 linhas do log ---
+I, [2026-12-23T05:51:11.024050 #424]  INFO -- :   Rendered layout layouts/mailer.html.erb (Duration: 1.7ms | Allocations: 888)
+E, [2026-12-23T05:51:11.154877 #424] ERROR -- : [resend] entrega recusada: HTTP 401 {"message":"API key is invalid","name":"validation_error","statusCode":401}
+[demo] relatório de demonstração: #1 (completed)
+[demo-start] setup pós-boot concluído (banco preparado + dados da demo)
+2026-12-23T05:51:11.282Z pid=397 tid=psl class=GenerateReportJob jid=59dd3c2cb43f543f6e2aad4c INFO: start
 PDF's built-in fonts have very limited support for internationalized text.
 If you need full UTF-8 support, consider using an external font instead.
 
 To disable this warning, add the following line to your code:
 Prawn::Fonts::AFM.hide_m17n_warning = true
-[demo] conta de demonstração pronta: demo@winerecommender.app
-I, [2026-12-23T05:35:07.899754 #407]  INFO -- :   Rendered layout layouts/mailer.html.erb (Duration: 1.7ms | Allocations: 888)
-E, [2026-12-23T05:35:08.017507 #407] ERROR -- : [resend] entrega recusada: HTTP 401 {"message":"API key is invalid","name":"validation_error","statusCode":401}
-[demo] relatório de demonstração: #1 (completed)
-Puma starting in single mode...
-* Puma version: 6.6.1 ("Return to Forever")
-* Ruby version: ruby 3.3.0 (2023-12-25 revision 5124f9ac75) [x86_64-linux]
-*  Min threads: 5
-*  Max threads: 5
-*  Environment: production
-*          PID: 392
-Initial credential fetch failed: Aws::InstanceProfileCredentials::TokenRetrivalError
-uninitialized constant SidekiqScheduler::SidekiqSchedulerServerMiddleware
-/app/config/initializers/sidekiq.rb:4:in `block (2 levels) in <main>'
-/usr/local/bundle/gems/sidekiq-7.3.9/lib/sidekiq/config.rb:114:in `server_middleware'
-/app/config/initializers/sidekiq.rb:3:in `block in <main>'
-/usr/local/bundle/gems/sidekiq-7.3.9/lib/sidekiq.rb:99:in `configure_server'
-/app/config/initializers/sidekiq.rb:1:in `<main>'
-/usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:690:in `load'
-/usr/local/bundle/gems/railties-7.1.6/lib/rails/engine.rb:690:in `block in load_config_initializer'
---- partida da demo: últimas 20 linhas do log ---
-/usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:58:in `kernel_load'
-/usr/local/lib/ruby/3.3.0/bundler/cli/exec.rb:23:in `run'
-/usr/local/lib/ruby/3.3.0/bundler/cli.rb:451:in `exec'
-/usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/command.rb:28:in `run'
-/usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/invocation.rb:127:in `invoke_command'
-/usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor.rb:527:in `dispatch'
-/usr/local/lib/ruby/3.3.0/bundler/cli.rb:34:in `dispatch'
-/usr/local/lib/ruby/3.3.0/bundler/vendor/thor/lib/thor/base.rb:584:in `start'
-/usr/local/lib/ruby/3.3.0/bundler/cli.rb:28:in `start'
-/usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:28:in `block in <top (required)>'
-/usr/local/lib/ruby/3.3.0/bundler/friendly_errors.rb:117:in `with_friendly_errors'
-/usr/local/lib/ruby/gems/3.3.0/gems/bundler-2.5.3/exe/bundle:20:in `<top (required)>'
-/usr/local/bin/bundle:25:in `load'
-/usr/local/bin/bundle:25:in `<main>'
-* Listening on http://0.0.0.0:3002
-Use Ctrl-C to stop
-I, [2026-12-23T05:35:11.930450 #392]  INFO -- : [b37e8d3a-db6c-4292-8a3a-3a5ec99839db] Started GET "/health" for 127.0.0.1 at 2026-12-23 05:35:11 +0000
-I, [2026-12-23T05:35:11.962221 #392]  INFO -- : [b37e8d3a-db6c-4292-8a3a-3a5ec99839db] Processing by HealthChecksController#index as */*
-I, [2026-12-23T05:35:11.962968 #392]  INFO -- : [b37e8d3a-db6c-4292-8a3a-3a5ec99839db] Completed 200 OK in 1ms (Views: 0.3ms | ActiveRecord: 0.0ms | Allocations: 483)
+I, [2026-12-23T05:51:11.400482 #397]  INFO -- :   Rendered layout layouts/mailer.html.erb (Duration: 2.1ms | Allocations: 887)
+E, [2026-12-23T05:51:11.500949 #397] ERROR -- : [resend] entrega recusada: HTTP 401 {"message":"API key is invalid","name":"validation_error","statusCode":401}
+2026-12-23T05:51:11.501Z pid=397 tid=psl class=GenerateReportJob jid=59dd3c2cb43f543f6e2aad4c elapsed=0.218 INFO: done
+2026-12-23T05:51:14.308Z pid=397 tid=3w9 INFO: Shutting down
+2026-12-23T05:51:14.308Z pid=397 tid=3w9 INFO: Terminating quiet threads for default capsule
+2026-12-23T05:51:14.308Z pid=397 tid=qkt INFO: Scheduler exiting...
+2026-12-23T05:51:14.809Z pid=397 tid=qlh INFO: Pausing to allow jobs to finish...
+2026-12-23T05:51:16.310Z pid=397 tid=3w9 INFO: Bye!
+[demo-start] FATAL: o Sidekiq encerrou (exit 0) — derrubando o serviço pro Render reiniciar (fila morta em silêncio atrás de serviço Live é a falha que este desenho existe pra impedir)
 - Gracefully stopping, waiting for requests to finish
 ```
-- Partida real da demo (Run #31) — veredito do passo: nao (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33 — + DEMO_START_SIDEKIQ_VIVO=sim + DEMO_START_JOB_FILA=executado + DEMO_START_SETUP_STATUS=ok + DEMO_START_SUPERVISAO=derrubou-tudo + DEMO_START_PROCESSO_VIVO=sim + DEMO_START_ENCERRADO=sim, desde a Run #35; TEMPO_PORTA/RSS são medições registradas, não portões)
+- Partida real da demo (Run #31) — veredito do passo: sim (exige DEMO_START_HEALTH=200 + DEMO_START_PIDFILE=presente + DEMO_START_ERRO_TAGGED=nao + DEMO_START_HEALTH_DIRETO em {200, 308} — ambiente equivalente ao do Render desde a Run #33 — + DEMO_START_SIDEKIQ_VIVO=sim + DEMO_START_JOB_FILA=executado + DEMO_START_SETUP_STATUS=ok + DEMO_START_SUPERVISAO=derrubou-tudo + DEMO_START_PROCESSO_VIVO=sim + DEMO_START_ENCERRADO=sim, desde a Run #35; TEMPO_PORTA/RSS são medições registradas, não portões)
 
-**Veredito: NÃO PROVADO nesta execução — HTTP=200, RSpec exit=0 (92 examples, 0 failures), smoke de produção=sim, partida da demo=nao. Diagnóstico nos logs acima.**
+**Veredito: FUNÇÃO PROVADA — boot + HTTP 200 em /health, RSpec verde (92 examples, 0 failures), smoke de produção verde (environment de produção carregado + mailer :resend conferido) e partida real da demo verde (bin/demo-start.sh até o /health 200, com o pidfile gravado, no ambiente equivalente ao do Render, com a sonda direta sem X-Forwarded-Proto respondida pelo app, o worker Sidekiq vivo no Redis, um job enfileirado e executado de ponta a ponta, o setup pós-boot concluído e a supervisão derrubando o serviço inteiro quando o worker morre).**
