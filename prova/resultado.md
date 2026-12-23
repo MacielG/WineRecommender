@@ -1,7 +1,7 @@
 # Prova WineRecommender — resultado
 
-- Data (UTC): 2026-12-22 13:36:37
-- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51071238874
+- Data (UTC): 2026-12-23 03:42:53
+- Execução: https://github.com/MacielG/WineRecommender/actions/runs/51240170824
 - Branch: prova-wine
 
 - Build da stack do app (`docker compose build`): exit 0
@@ -13,21 +13,21 @@
 
 Contagem pós-prepare (momento 1 — a impressão digital do mecanismo: 50 wines dos seeds):
 ```
-time="2026-12-22T13:41:01Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:11Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_POS_PREPARE_WINES_TOTAL=50
-ENTRADA_POS_PREPARE_PRECO_40_80=4
+ENTRADA_POS_PREPARE_PRECO_40_80=13
 ENTRADA_POS_PREPARE_UVA_CABERNET_SAUVIGNON=5
 ENTRADA_POS_PREPARE_SEARCH_CHATEAU=3
-ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=1
+ENTRADA_POS_PREPARE_SEARCH_BORDEAUX=2
 ```
 - Banco de teste recriado só do schema (`db:drop db:create db:schema:load`, depois do prepare e da captura do schema): exit 0
 - Defesa H (Run #23) — contagem de entrada da suíte (momento 2, banco só do schema): exit 0 (seed do RSpec dos isolados: 20261221)
 
 Contagem de entrada da suíte (momento 2 — esperado: 0 em tudo):
 ```
-time="2026-12-22T13:41:04Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:14Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 ENTRADA_SUITE_WINES_TOTAL=0
@@ -65,7 +65,7 @@ deprecation warnings into errors, giving you the full backtrace.
 
 1 deprecation warning total
 
-Finished in 0.31883 seconds (files took 1.33 seconds to load)
+Finished in 0.30113 seconds (files took 1.25 seconds to load)
 4 examples, 0 failures
 
 Randomized with seed 20261221
@@ -78,9 +78,9 @@ Diagnóstico D1 — linhas D1_ (cenário, status pós-perform, subject, deliveri
 D1_DIAGNOSTICO=INICIO
 D1_CENARIO=report_id=1 report_status_inicial=pending report_type=pdf recommendations=5
 D1_STATUS_POS_PERFORM=completed
-D1_FILE_PATH="recommendations_20261222.pdf"
+D1_FILE_PATH="recommendations_20261223.pdf"
 D1_DELIVERIES_DELTA=1
-D1_EMAIL_TO=coleen@kshlerin-satterfield.test
+D1_EMAIL_TO=leeanna_bogan@wilkinson.test
 D1_EMAIL_SUBJECT="Your Wine Report is Ready for Download!"
 D1_DIAGNOSTICO=FIM (transação revertida)
 ```
@@ -88,10 +88,10 @@ D1_DIAGNOSTICO=FIM (transação revertida)
 
 Log do boot/HTTP:
 ```
-time="2026-12-22T13:41:10Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:20Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 HTTP_STATUS=200
 --- corpo da resposta /health ---
-{"status":"ok","timestamp":"2026-12-22T13:41:12.438Z"}
+{"status":"ok","timestamp":"2026-12-23T03:47:22.217Z"}
 --- puma: primeiras 40 linhas (anúncio de exceção, se houver) ---
 => Booting Puma
 => Rails 7.1.6 application starting in test 
@@ -128,14 +128,18 @@ SERVIDOR_3B_ENCERRADO_PELO_PIDFILE=sim
 
 Últimas linhas do RSpec:
 ```
-time="2026-12-22T13:41:14Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:24Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <top (required)> at /app/config/environment.rb:5)
 ........../usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
 ./usr/local/bundle/gems/actionpack-7.1.6/lib/action_controller/metal/rendering.rb:207: warning: Status code :unprocessable_entity is deprecated and will be removed in a future version of Rack. Please use :unprocessable_content instead.
-.2026-12-22T13:41:16.536Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
-................................................................................
+.2026-12-23T03:47:26.273Z pid=149 tid=4n1 INFO: Sidekiq 7.3.9 connecting to Redis with options {:size=>10, :pool_name=>"internal", :url=>"redis://redis:6379/1"}
+......PDF's built-in fonts have very limited support for internationalized text.
+If you need full UTF-8 support, consider using an external font instead.
 
+To disable this warning, add the following line to your code:
+Prawn::Fonts::AFM.hide_m17n_warning = true
+..........................................................................
 Deprecation Warnings:
 
 Rails 7.1 has deprecated the singular fixture_path in favour of an array.You should migrate to plural:
@@ -146,13 +150,14 @@ identify where to make the necessary changes, you can configure
 `config.raise_errors_for_deprecations!`, and it will turn the
 deprecation warnings into errors, giving you the full backtrace.
 
+
 1 deprecation warning total
 
-Finished in 1.77 seconds (files took 1.51 seconds to load)
+Finished in 2.02 seconds (files took 1.45 seconds to load)
 92 examples, 0 failures
 
 ```
-- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 0 — 92 examples, 0 failures — `prova/rspec-falhas.json` gravado (30118 bytes).
+- Mapa de falhas do RSpec (execução JSON, inventário da Run #16): exit 0 — 92 examples, 0 failures — `prova/rspec-falhas.json` gravado (30116 bytes).
 - `prova/rspec-falhas.json` commitado e enviado à branch prova-wine pela harness.
 - Protocolo D3 (Run #24) — reexecução 1 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
 - Protocolo D3 (Run #24) — reexecução 2 de 3 de spec/mailers/recommendation_mailer_spec.rb:22: exit 0 — 1 example, 0 failures
@@ -161,7 +166,7 @@ Finished in 1.77 seconds (files took 1.51 seconds to load)
 
 Criação dos dados do smoke:
 ```
-time="2026-12-22T13:41:28Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:39Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from <main> at /app/config/environment.rb:5)
 SMOKE_USER_ID=129
@@ -171,7 +176,7 @@ SMOKE_WINE_ID=492
 
 Smoke — status por fluxo:
 ```
-time="2026-12-22T13:41:30Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-23T03:47:40Z" level=warning msg="/home/runner/work/WineRecommender/WineRecommender/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
 SMOKE_BOOT_PROPRIO_HEALTH=200
 SMOKE_UP=500
 SMOKE_HEALTH=200
@@ -189,7 +194,7 @@ SMOKE_TURBO_SIGN_OUT=presente
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 13:41:32 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 03:47:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 --- puma do smoke: últimas 15 linhas ---
 => Run `bin/rails server --help` for more startup options
 DEPRECATION WARNING: `Rails.application.secrets` is deprecated in favor of `Rails.application.credentials` and will be removed in Rails 7.2. (called from block in <main> at /app/config/initializers/devise.rb:23)
@@ -205,7 +210,7 @@ Puma starting in single mode...
 Use Ctrl-C to stop
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/debug_exceptions.rb:43)
 DEPRECATION WARNING: Setting action_dispatch.show_exceptions to false is deprecated. Set to :none instead. (called from rescue in call at /usr/local/bundle/gems/actionpack-7.1.6/lib/action_dispatch/middleware/show_exceptions.rb:39)
-2026-12-22 13:41:32 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
+2026-12-23 03:47:42 +0000 Rack app ("GET /up" - (127.0.0.1)): #<ActionController::RoutingError: No route matches [GET] "/up">
 SERVIDOR_SMOKE_ENCERRADO_PELO_PIDFILE=sim
 ```
 
