@@ -20,7 +20,7 @@
     </div>
 
     <div class="mb-3">
-      <h3 class="d-inline-block"><strong>${{ @wine.price }}</strong></h3>
+      <h3 class="d-inline-block"><strong>$<%= @wine.price %></strong></h3>
       <span class="badge bg-warning text-dark ms-2" style="font-size: 16px;">
         <%= @wine.rating %>/5 ⭐ (<%= @wine.review_count %> reviews)
       </span>

@@ -800,6 +800,51 @@
 # NÃO PROVADO só pelo 3g. Se alguma sonda ficar verde SEM correção
 # do app, o diagnóstico daquela frente está errado e a rodada para
 # nomeando.
+# Run #38 (23/12/2026): CORREÇÃO dos três defeitos + dois ajustes de
+# fidelidade da harness que a Run #37 expôs. O que a #37 mediu:
+# suíte 92/92 e smoke verdes; o 3g vermelho — mas por DOIS motivos
+# que eram da SONDA, não do app, e que escondiam os defeitos reais:
+# (1) a imagem da harness nunca precompila assets, e em produção
+# (config.assets.compile=false — comentário do próprio Dockerfile
+# do app) toda página com layout estoura no stylesheet_link_tag:
+# a página de login respondeu 500, nenhum token CSRF existiu, e os
+# três POSTs de cadastro caíram no 422 genérico de token do Rails,
+# sem error_explanation nenhum. O 3g agora precompila antes de
+# subir (a sonda se iguala à imagem publicada) e rebaixa a flag
+# Secure SÓ no jar local (o curl em http puro não devolve cookie
+# Secure; o navegador em https de ponta a ponta não tem o
+# problema). (2) o 3f mediu a corrida do boot: /health às 06:37:11
+# e o "Booted Rails" do Sidekiq às 06:37:12 — a varredura de
+# títulos rodou antes de o worker existir como "sidekiq ..." e o
+# runner da fila não achou a conta que o setup criaria segundos
+# depois; o 3f agora ESPERA a prontidão (status do setup fora de
+# "rodando" + ProcessSet ≥ 1) antes de varrer e enfileirar.
+# OS TRÊS CONSERTOS do app (master + espelhos):
+# A) user_preferences/edit.html.erb: form_with(model: @user, url:
+# user_preference_path(@user)) — some a inferência de user_path,
+# ficam o escopo user[...] e o destino do update.
+# B) camada 1: view do app app/views/devise/registrations/new
+# (a da gem 4.9.4 + o campo :name que a regra de produto exige) e
+# configure_permitted_parameters no ApplicationController
+# (permit :name no sign_up — sem ele o sanitizer descartava o nome
+# e nenhum cadastro se completava); camada 2: as duas linhas
+# config.responder do template da própria 4.9.4 no initializer do
+# Devise (error_status :unprocessable_entity, redirect_status
+# :see_other) — a falha de validação volta a ser 422, que é o que
+# o Turbo aplica, e o erro APARECE no form.
+# C) recommendations/index e wines/show: ${{ ... }} vira
+# $<%= ... %> no formato do restante do app (wines/_wine_card).
+# Previsão nominal DESTA run: tudo verde como na Run #36, o 3f com
+# DEMO_START_WORKER_PRONTO=sim antes das medições, e o 3g com
+# WEB_SIGNIN_STATUS=200, WEB_TOKEN_LOGIN=presente, WEB_LOGIN=ok,
+# WEB_PREF_EDIT_STATUS=200 com campos e action certos,
+# WEB_CADASTRO_INVALIDO_STATUS=422 com erro visível,
+# WEB_CADASTRO_TESTE_STATUS=422 com erro visível e
+# WEB_CADASTRO_TESTE_MSG_NOME=sim (a validação que o teste do dono
+# disparava, agora NOMEADA na tela: sem o nome, o cadastro não
+# fecha — e o form corrigido tem o campo), WEB_CADASTRO_VALIDO_
+# ENTROU=sim, e recomendações/ficha sem ${{ e com preço formatado.
+# WEB_PROVAS_OK=sim e o veredito FUNÇÃO PROVADA.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1337,6 +1382,24 @@ else
   puts(status.to_s == "completed" ? "JOB_FILA=executado" : "JOB_FILA=nao-executou")
 end
 JOBEOF
+$COMPOSE_PROVA exec -T prova sh -c "cat > /tmp/espera_worker.rb" <<'ESPERAEOF'
+require "sidekiq/api"
+limite = Time.now + 120
+pronto = false
+while Time.now < limite
+  begin
+    if Sidekiq::ProcessSet.new.size >= 1
+      pronto = true
+      break
+    end
+  rescue => e
+    puts "ESPERA_WORKER_ERRO=#{e.class}"
+    break
+  end
+  sleep 3
+end
+puts(pronto ? "ESPERA_WORKER=pronto" : "ESPERA_WORKER=nao")
+ESPERAEOF
 $COMPOSE_PROVA exec -T prova bash -c '
   export RAILS_ENV=production
   export RESEND_API_KEY=re_dummy_partida_demo
@@ -1416,6 +1479,33 @@ $COMPOSE_PROVA exec -T prova bash -c '
     echo "DEMO_START_PIDFILE=presente"
   else
     echo "DEMO_START_PIDFILE=ausente"
+  fi
+  # Prontidão (Run #38): a varredura de títulos e o runner da fila só
+  # medem o worker DEPOIS de ele ser observável. Na Run #37 a porta
+  # abriu em 2 s e a varredura rodou ANTES de o Sidekiq terminar o
+  # boot (o log da própria run: o /health respondendo às 06:37:11 e
+  # o "Booted Rails" do worker às 06:37:12) — título ainda não
+  # reescrito, RSS 0, e o runner da fila sem achar a conta demo que
+  # o setup criaria segundos depois: a frente mediu a CORRIDA, não o
+  # serviço. A espera usa as duas provas que o desenho já produz: o
+  # arquivo de status do setup pós-boot fora de "rodando" (a conta
+  # demo existe por construção quando ele fecha) e o ProcessSet do
+  # Redis com pelo menos 1 worker registrado.
+  setup_pre=sem-arquivo
+  for i in $(seq 1 60); do
+    if [ -f tmp/demo-setup-status.txt ]; then
+      setup_pre=$(cat tmp/demo-setup-status.txt)
+      [ "$setup_pre" != "rodando" ] && break
+    fi
+    sleep 2
+  done
+  echo "DEMO_START_SETUP_PRE=$setup_pre"
+  saida_espera=$(bundle exec rails runner /tmp/espera_worker.rb 2>&1)
+  echo "$saida_espera" | grep -E "^ESPERA_WORKER" || true
+  if echo "$saida_espera" | grep -q "^ESPERA_WORKER=pronto$"; then
+    echo "DEMO_START_WORKER_PRONTO=sim"
+  else
+    echo "DEMO_START_WORKER_PRONTO=nao"
   fi
   # RSS dos dois processos (Runs #35/#36 — a nota de memória da L1):
   # varre o /proc classificando pelo TÍTULO do processo (o Puma e o
@@ -1612,6 +1702,34 @@ extrai_msgs() {
 erro_visivel() {
   if [ "$1" = "422" ] && grep -q "error_explanation" "$2"; then echo sim; else echo nao; fi
 }
+# O cookie de sessão sai com a flag Secure (a sonda se apresenta como
+# https via X-Forwarded-Proto, que é o que a borda do Render entrega)
+# — e o curl, falando http puro com o localhost, não devolve cookie
+# Secure: a sessão se perderia entre o GET do form e o POST, e o
+# token CSRF (amarrado à sessão) nunca bateria. O navegador de
+# verdade, em https de ponta a ponta, não tem esse problema: quem se
+# adapta é a sonda, rebaixando a flag só no jar local dela.
+desmarca_secure() {
+  awk -F'\t' 'BEGIN{OFS="\t"} /^#HttpOnly_/{if ($4=="TRUE") $4="FALSE"; print; next} /^#/{print; next} {if ($4=="TRUE") $4="FALSE"; print}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+# Fidelidade com a imagem do Render (Run #38): o Dockerfile do app
+# precompila os assets no build (o comentário do próprio Dockerfile:
+# config.assets.compile é false, então as tags do layout precisam
+# dos arquivos com digest embutidos na imagem) — a demo viva
+# renderiza as páginas porque a imagem dela os carrega. A imagem da
+# harness (Dockerfile.prova) nunca precompilou, e sem isso TODA
+# renderização de página em produção estoura no stylesheet_link_tag
+# do layout (medido na Run #37: a página de login respondia 500, o
+# token CSRF nunca era extraído de verdade e os POSTs caíam no 422
+# genérico do Rails — a sonda media a falta dos assets, não o app).
+# Precompilar aqui é a sonda se igualando à imagem publicada.
+if bundle exec rails assets:precompile > /tmp/web-precompile.log 2>&1; then
+  echo "WEB_ASSETS_PRECOMPILE=ok"
+else
+  echo "WEB_ASSETS_PRECOMPILE=falhou"
+  tail -n 10 /tmp/web-precompile.log
+fi
 
 setsid bash bin/demo-start.sh > /tmp/web-start.log 2>&1 &
 START_PID=$!
@@ -1638,14 +1756,22 @@ done
 echo "WEB_SETUP_STATUS=$setup_status"
 
 # --- Login da conta demo -----------------------------------------------------
-curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin.html
+SIGNIN_STATUS=$(curl -s -o /tmp/web-signin.html -w "%{http_code}" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in)
+echo "WEB_SIGNIN_STATUS=$SIGNIN_STATUS"
+desmarca_secure "$JAR_DEMO"
 TOK=$(extrai_token /tmp/web-signin.html)
+if [ -n "$TOK" ]; then
+  echo "WEB_TOKEN_LOGIN=presente"
+else
+  echo "WEB_TOKEN_LOGIN=vazio"
+fi
 LOGIN_STATUS=$(curl -s -o /tmp/web-login.html -w "%{http_code}" -b "$JAR_DEMO" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
   --data-urlencode "authenticity_token=$TOK" \
   --data-urlencode "user[email]=demo@winerecommender.app" \
   --data-urlencode "user[password]=demo12345" \
   $BASE/users/sign_in)
 echo "WEB_LOGIN_STATUS=$LOGIN_STATUS"
+desmarca_secure "$JAR_DEMO"
 RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/)
 echo "WEB_RAIZ_STATUS=$RAIZ_STATUS"
 if grep -q "demo@winerecommender.app" /tmp/web-raiz.html; then
@@ -1678,12 +1804,14 @@ fi
 # --- (b) Cadastros ------------------------------------------------------------
 faz_cadastro() {
   curl -s -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_up -o /tmp/web-signup.html
+  desmarca_secure "$JAR_CAD"
   tok_cad=$(extrai_token /tmp/web-signup.html)
   CAD_STATUS=$(curl -s -o "$CAD_SAIDA" -w "%{http_code}" -b "$JAR_CAD" -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
     -H "Accept: $TURBO_ACCEPT" \
     --data-urlencode "authenticity_token=$tok_cad" \
     "${CAMPOS[@]}" \
     $BASE/users)
+  desmarca_secure "$JAR_CAD"
 }
 # (b1) Inválido deliberado: senha curta + confirmação distinta, COM nome.
 CAD_SAIDA=/tmp/web-cad-invalido.html

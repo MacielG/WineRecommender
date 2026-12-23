@@ -3,7 +3,12 @@
     <h1>User Preferences</h1>
     <p class="text-muted">Customize your wine preferences to get better recommendations</p>
 
-    <%= form_with(model: @user, local: true) do |form| %>
+    <%# A URL é explícita: form_with(model: @user) inferia user_path, rota que
+        não existe (não há resources :users — as rotas são as do Devise). Quem
+        edita as preferências é o UserPreferencesController, cuja rota de
+        update é user_preference_path; o model segue @user pra manter o
+        escopo de parâmetros user[...] que o controller espera. %>
+    <%= form_with(model: @user, url: user_preference_path(@user), local: true) do |form| %>
       <% if @user.errors.any? %>
         <div class="alert alert-danger">
           <h4><%= pluralize(@user.errors.count, "error") %> prohibited changes:</h4>

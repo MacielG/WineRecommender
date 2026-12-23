@@ -19,6 +19,19 @@ Devise.setup do |config|
 
   config.skip_session_storage = [:http_auth]
 
+  # ==> Hotwire/Turbo configuration
+  # When using Devise with Hotwire/Turbo, the http status for error responses
+  # and some redirects must match the following. The default in Devise for existing
+  # apps is `200 OK` and `302 Found` respectively, but new apps are generated with
+  # these new defaults that match Hotwire/Turbo behavior.
+  # Note: These might become the new default in future versions of Devise.
+  # (Bloco verbatim do template do gerador da 4.9.4. Sem ele, a falha de
+  # validação do cadastro respondia 200 com o form re-renderizado e o Turbo
+  # não aplicava a página de volta: o erro existia no corpo e o visitante
+  # via só o botão travado.)
+  config.responder.error_status = :unprocessable_entity
+  config.responder.redirect_status = :see_other
+
   config.stretches = Rails.env.test? ? 1 : 12
   config.pepper = Rails.application.secrets.devise_pepper
 
