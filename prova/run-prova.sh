@@ -901,6 +901,19 @@
 # entrando, recomendações e ficha sem ${{ e com preço formatado.
 # WEB_PROVAS_OK=sim e o veredito FUNÇÃO PROVADA — a correção nº 5
 # fecha com os três defeitos provados mortos na harness.
+# Run #42 (23/12/2026): DIAGNÓSTICO do 500 restante (só harness —
+# app intocado). A Run #41 provou a sessão à mão e, com ela, os
+# defeitos B e C mortos por inteiro (inválido 422 com as duas
+# mensagens; o teste do dono 422 nomeando "Name can't be blank";
+# válido 303 entrando; recomendações e ficha 200 sem ${{ e com
+# preço) — e isolou o defeito A: com o form_with corrigido, a tela
+# de preferências AINDA responde 500, agora autenticada: a exceção
+# mudou de linha (a da inferência morreu; outra mora mais abaixo
+# na view, que nunca renderizou além da linha 6 em produção). O
+# controller está conferido (define @grape_types/@regions). Esta
+# run torna permanente no 3g o trecho da exceção do log do
+# servidor pra essa tela — a causa exata entra no resultado e o
+# conserto vem na run seguinte, com a previsão refeita.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1873,6 +1886,12 @@ if [ -n "$DEMO_ID" ] && grep -q "action=\"/user_preferences/$DEMO_ID\"" /tmp/web
 else
   echo "WEB_PREF_FORM_ACTION=errado"
 fi
+echo "WEB_PREF_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-pref.html | head -n 1)"
+# Defesa permanente (Run #42): se a tela falhar, o trecho da exceção
+# do log do servidor entra no resultado — a Run #41 mediu o 500 sem
+# o log junto e a causa exata ficou fora do alcance do resultado.
+echo "--- exceção da tela de preferências (log do servidor) ---"
+grep -E 'Started GET "/user_preferences|Template::Error|NoMethodError|undefined method' /tmp/web-start.log | head -n 12
 
 # --- (b) Cadastros ------------------------------------------------------------
 faz_cadastro() {
