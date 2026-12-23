@@ -881,6 +881,26 @@
 # cair em 422 também, a sessão do GET não é a que o POST consulta
 # e a investigação muda de camada. WEB_PROVAS_OK segue nao por
 # desenho nesta run.
+# Run #41 (23/12/2026): a sonda 3g carrega a SESSÃO À MÃO — o
+# último ajuste de fidelidade, com o mecanismo provado nas Runs
+# #39/#40: o servidor manda o Set-Cookie completo (path=/; secure;
+# httponly; samesite=lax), mas o curl da imagem da harness o
+# DESCARTA ao guardar (a flag Secure sobre a conexão http local —
+# o jar ficou com 131 bytes, só o cabeçalho), e sem a sessão o
+# token CSRF nunca confere: InvalidAuthenticityToken em todo POST,
+# com token e credenciais certos o tempo todo. O controle da #40
+# (cookie passado como header explícito) respondeu 303 no login.
+# O web_provas.sh agora captura o Set-Cookie de cada resposta e o
+# devolve no header Cookie da seguinte — o papel que o navegador
+# faz sozinho em https de ponta a ponta. Os controles de
+# diagnóstico das Runs #39/#40 saem (cumpriram o papel); o passo
+# volta à forma desenhada. Previsão nominal: tudo verde como na
+# Run #38, e o 3g inteiro verde — login 303 e WEB_LOGIN=ok,
+# preferências 200 com campos e action, inválido e teste 422 com
+# o erro visível (o teste nomeando o nome que falta), válido
+# entrando, recomendações e ficha sem ${{ e com preço formatado.
+# WEB_PROVAS_OK=sim e o veredito FUNÇÃO PROVADA — a correção nº 5
+# fecha com os três defeitos provados mortos na harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."
@@ -1723,9 +1743,7 @@ export RENDER_EXTERNAL_HOSTNAME=wine-recommender-h3bi.onrender.com
 export MALLOC_ARENA_MAX=2
 HOST_DEMO=wine-recommender-h3bi.onrender.com
 BASE=http://localhost:3003
-JAR_DEMO=/tmp/web-jar-demo.txt
-JAR_CAD=/tmp/web-jar-cad.txt
-rm -f "$JAR_DEMO" "$JAR_CAD" tmp/demo-setup-status.txt
+rm -f tmp/demo-setup-status.txt
 rm -rf tmp/pids
 TURBO_ACCEPT="text/vnd.turbo-stream.html, text/html, application/xhtml+xml"
 
@@ -1738,15 +1756,33 @@ extrai_msgs() {
 erro_visivel() {
   if [ "$1" = "422" ] && grep -q "error_explanation" "$2"; then echo sim; else echo nao; fi
 }
-# O cookie de sessão sai com a flag Secure (a sonda se apresenta como
-# https via X-Forwarded-Proto, que é o que a borda do Render entrega)
-# — e o curl, falando http puro com o localhost, não devolve cookie
-# Secure: a sessão se perderia entre o GET do form e o POST, e o
-# token CSRF (amarrado à sessão) nunca bateria. O navegador de
-# verdade, em https de ponta a ponta, não tem esse problema: quem se
-# adapta é a sonda, rebaixando a flag só no jar local dela.
-desmarca_secure() {
-  awk -F'\t' 'BEGIN{OFS="\t"} /^#HttpOnly_/{if ($4=="TRUE") $4="FALSE"; print; next} /^#/{print; next} {if ($4=="TRUE") $4="FALSE"; print}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+# Sessão carregada à mão (Runs #39–#41): o servidor está certo — o
+# Set-Cookie da sessão chega completo (path=/; secure; httponly;
+# samesite=lax, medido no header cru). Mas o curl da imagem da
+# harness DESCARTA esse cookie ao guardar: ele tem a flag Secure (a
+# sonda se apresenta como https via X-Forwarded-Proto, que é o que
+# a borda do Render entrega) e a conexão local é http puro — o jar
+# ficou com 131 bytes, só o cabeçalho, e todo POST caía no
+# InvalidAuthenticityToken porque o token CSRF é amarrado à sessão
+# que nunca voltava. O navegador de verdade, em https de ponta a
+# ponta, guarda e devolve o cookie sozinho. A sonda faz o mesmo
+# papel à mão: captura o Set-Cookie de cada resposta e o devolve no
+# header Cookie da requisição seguinte (o login por esse caminho
+# respondeu 303 na Run #40, com token e credenciais sempre certos).
+SESSAO_DEMO=""
+SESSAO_CAD=""
+atualiza_sessao() {
+  valor=$(grep -i '^set-cookie:' "$1" | grep -o '_wine_recommender_session=[^;]*' | tail -n 1 | cut -d= -f2-)
+  if [ -n "$valor" ]; then
+    printf -v "$2" '%s' "$valor"
+  fi
+}
+cookie_hdr() {
+  if [ -n "$1" ]; then
+    printf '%s' "Cookie: _wine_recommender_session=$1"
+  else
+    printf '%s' "Cookie:"
+  fi
 }
 
 # Fidelidade com a imagem do Render (Run #38): o Dockerfile do app
@@ -1792,77 +1828,25 @@ done
 echo "WEB_SETUP_STATUS=$setup_status"
 
 # --- Login da conta demo -----------------------------------------------------
-SIGNIN_STATUS=$(curl -s -o /tmp/web-signin.html -w "%{http_code}" -D /tmp/web-signin-headers.txt -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in)
+SIGNIN_STATUS=$(curl -s -o /tmp/web-signin.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in)
 echo "WEB_SIGNIN_STATUS=$SIGNIN_STATUS"
-# Diagnóstico da Run #40: a Run #39 provou o InvalidAuthenticityToken
-# no log do servidor e o jar de cookies VAZIO depois do GET — o
-# cookie de sessão nunca é guardado pelo curl. As duas linhas abaixo
-# mostram o Set-Cookie cru da resposta (valor redigido, atributos
-# visíveis): sem Set-Cookie, o Rails não comita sessão nesta sonda;
-# com Set-Cookie, os atributos dizem por que o curl o recusa.
-echo "WEB_SETCOOKIE=$(grep -i '^set-cookie:' /tmp/web-signin-headers.txt | sed -E 's/(set-cookie: [^=]+=)[^;]+/\1<valor>/I' | paste -sd';' -)"
-echo "WEB_JAR_BYTES=$(wc -c < "$JAR_DEMO" 2>/dev/null || echo sem-arquivo)"
-desmarca_secure "$JAR_DEMO"
+atualiza_sessao /tmp/web-h.txt SESSAO_DEMO
 TOK=$(extrai_token /tmp/web-signin.html)
 if [ -n "$TOK" ]; then
   echo "WEB_TOKEN_LOGIN=presente"
 else
   echo "WEB_TOKEN_LOGIN=vazio"
 fi
-LOGIN_STATUS=$(curl -s -o /tmp/web-login.html -w "%{http_code}" -b "$JAR_DEMO" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
+LOGIN_STATUS=$(curl -s -o /tmp/web-login.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" \
   --data-urlencode "authenticity_token=$TOK" \
   --data-urlencode "user[email]=demo@winerecommender.app" \
   --data-urlencode "user[password]=demo12345" \
   $BASE/users/sign_in)
 echo "WEB_LOGIN_STATUS=$LOGIN_STATUS"
-desmarca_secure "$JAR_DEMO"
-# Diagnóstico da Run #39: os POSTs responderam 422 genérico nas Runs
-# #37/#38 mesmo com token presente e página renderizando. As linhas
-# abaixo nomeiam a camada: o título da resposta (a página 422 do
-# Rails diz "The change you wanted was rejected"; um re-render do
-# Devise traz o layout, título "Wine Recommender"), o tamanho do
-# token extraído, os cookies que o jar guarda (domínio e nome, sem
-# valores) e dois controles — o token da meta tag csrf-token e o
-# cookie de sessão passado como header explícito, fora do jar.
-echo "WEB_TOK_LEN=${#TOK}"
-echo "WEB_LOGIN_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-login.html | head -n 1)"
-echo "WEB_JAR_DEMO_COOKIES=$(awk -F'\t' '/\t/ {print $1" | "$6}' "$JAR_DEMO" | paste -sd';' -)"
-curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin2.html
-desmarca_secure "$JAR_DEMO"
-TOK_META=$(grep -o 'name="csrf-token" content="[^"]*"' /tmp/web-signin2.html | head -n 1 | sed -E 's/.*content="([^"]*)".*/\1/')
-LOGIN_META_STATUS=$(curl -s -o /tmp/web-login-meta.html -w "%{http_code}" -b "$JAR_DEMO" -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
-  --data-urlencode "authenticity_token=$TOK_META" \
-  --data-urlencode "user[email]=demo@winerecommender.app" \
-  --data-urlencode "user[password]=demo12345" \
-  $BASE/users/sign_in)
-echo "WEB_LOGIN_META_STATUS=$LOGIN_META_STATUS"
-desmarca_secure "$JAR_DEMO"
-curl -s -c "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_in -o /tmp/web-signin3.html
-desmarca_secure "$JAR_DEMO"
-TOK3=$(extrai_token /tmp/web-signin3.html)
-SESS_VAL=$(awk -F'\t' '/\t/ && $6 ~ /session/ {v=$7} END {print v}' "$JAR_DEMO")
-LOGIN_DIRETO_STATUS=$(curl -s -o /tmp/web-login-direto.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "Cookie: _wine_recommender_session=$SESS_VAL" \
-  --data-urlencode "authenticity_token=$TOK3" \
-  --data-urlencode "user[email]=demo@winerecommender.app" \
-  --data-urlencode "user[password]=demo12345" \
-  $BASE/users/sign_in)
-echo "WEB_LOGIN_DIRETO_STATUS=$LOGIN_DIRETO_STATUS"
-# Controle B2 (Run #40): o cookie de sessão tirado DO HEADER da
-# resposta do GET (não do jar) e passado como header explícito no
-# POST, com o token do form da mesma resposta. Se este entrar, a
-# sessão e o token estão certos e a camada quebrada é o jar do
-# curl; se também cair em 422, a sessão que o GET cria não é a que
-# o POST consulta.
-SESS_HDR=$(grep -i '^set-cookie:' /tmp/web-signin-headers.txt | grep -o '_wine_recommender_session=[^;]*' | head -n 1 | cut -d= -f2-)
-LOGIN_HDR_STATUS=$(curl -s -o /tmp/web-login-hdr.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "Cookie: _wine_recommender_session=$SESS_HDR" \
-  --data-urlencode "authenticity_token=$TOK" \
-  --data-urlencode "user[email]=demo@winerecommender.app" \
-  --data-urlencode "user[password]=demo12345" \
-  $BASE/users/sign_in)
-echo "WEB_LOGIN_HDR_STATUS=$LOGIN_HDR_STATUS"
-echo "WEB_LOGIN_HDR_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-login-hdr.html | head -n 1)"
-RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/)
+atualiza_sessao /tmp/web-h.txt SESSAO_DEMO
+RAIZ_STATUS=$(curl -s -o /tmp/web-raiz.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" $BASE/)
 echo "WEB_RAIZ_STATUS=$RAIZ_STATUS"
+atualiza_sessao /tmp/web-h.txt SESSAO_DEMO
 if grep -q "demo@winerecommender.app" /tmp/web-raiz.html; then
   echo "WEB_LOGIN=ok"
 else
@@ -1873,7 +1857,7 @@ echo "WEB_DEMO_ID=${DEMO_ID:-nao-encontrado}"
 
 # --- (a) Tela de edição de preferências --------------------------------------
 if [ -n "$DEMO_ID" ]; then
-  PREF_STATUS=$(curl -s -o /tmp/web-pref.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/user_preferences/$DEMO_ID/edit)
+  PREF_STATUS=$(curl -s -o /tmp/web-pref.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" $BASE/user_preferences/$DEMO_ID/edit)
 else
   PREF_STATUS=sem-id
   : > /tmp/web-pref.html
@@ -1892,15 +1876,15 @@ fi
 
 # --- (b) Cadastros ------------------------------------------------------------
 faz_cadastro() {
-  curl -s -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/users/sign_up -o /tmp/web-signup.html
-  desmarca_secure "$JAR_CAD"
+  curl -s -o /tmp/web-signup.html -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/users/sign_up
+  atualiza_sessao /tmp/web-h.txt SESSAO_CAD
   tok_cad=$(extrai_token /tmp/web-signup.html)
-  CAD_STATUS=$(curl -s -o "$CAD_SAIDA" -w "%{http_code}" -b "$JAR_CAD" -c "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" \
+  CAD_STATUS=$(curl -s -o "$CAD_SAIDA" -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" \
     -H "Accept: $TURBO_ACCEPT" \
     --data-urlencode "authenticity_token=$tok_cad" \
     "${CAMPOS[@]}" \
     $BASE/users)
-  desmarca_secure "$JAR_CAD"
+  atualiza_sessao /tmp/web-h.txt SESSAO_CAD
 }
 # (b1) Inválido deliberado: senha curta + confirmação distinta, COM nome.
 CAD_SAIDA=/tmp/web-cad-invalido.html
@@ -1912,7 +1896,6 @@ CAMPOS=(
 )
 faz_cadastro
 echo "WEB_CADASTRO_INVALIDO_STATUS=$CAD_STATUS"
-echo "WEB_CADASTRO_INVALIDO_TITULO=$(grep -o '<title>[^<]*</title>' /tmp/web-cad-invalido.html | head -n 1)"
 echo "WEB_CADASTRO_INVALIDO_ERRO_VISIVEL=$(erro_visivel "$CAD_STATUS" /tmp/web-cad-invalido.html)"
 echo "WEB_CADASTRO_INVALIDO_MSG=$(extrai_msgs /tmp/web-cad-invalido.html)"
 # (b2) Os insumos EXATOS do teste do dono na demo viva: e-mail com
@@ -1945,8 +1928,9 @@ CAMPOS=(
 )
 faz_cadastro
 echo "WEB_CADASTRO_VALIDO_STATUS=$CAD_STATUS"
-curl -s -o /tmp/web-cad-raiz.html -w "%{http_code}" -b "$JAR_CAD" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/ > /tmp/web-cad-raiz-status.txt
+curl -s -o /tmp/web-cad-raiz.html -w "%{http_code}" -D /tmp/web-h.txt -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_CAD")" $BASE/ > /tmp/web-cad-raiz-status.txt
 echo "WEB_CADASTRO_VALIDO_RAIZ_STATUS=$(cat /tmp/web-cad-raiz-status.txt)"
+atualiza_sessao /tmp/web-h.txt SESSAO_CAD
 if grep -q "prova-cadastro@winerecommender.app" /tmp/web-cad-raiz.html; then
   echo "WEB_CADASTRO_VALIDO_ENTROU=sim"
 else
@@ -1954,7 +1938,7 @@ else
 fi
 
 # --- (c) Recomendações e ficha do vinho ---------------------------------------
-REC_STATUS=$(curl -s -o /tmp/web-rec.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/recommendations)
+REC_STATUS=$(curl -s -o /tmp/web-rec.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" $BASE/recommendations)
 echo "WEB_RECOMENDACOES_STATUS=$REC_STATUS"
 if grep -qF '${{' /tmp/web-rec.html; then
   echo "WEB_RECOMENDACOES_PLACEHOLDER=presente"
@@ -1968,7 +1952,7 @@ else
 fi
 WINE_ID=$(bundle exec rails runner "puts Wine.first&.id" 2>/dev/null | grep -E '^[0-9]+$' | tail -n 1)
 if [ -n "$WINE_ID" ]; then
-  VINHO_STATUS=$(curl -s -o /tmp/web-vinho.html -w "%{http_code}" -b "$JAR_DEMO" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" $BASE/wines/$WINE_ID)
+  VINHO_STATUS=$(curl -s -o /tmp/web-vinho.html -w "%{http_code}" -H "X-Forwarded-Proto: https" -H "Host: $HOST_DEMO" -H "$(cookie_hdr "$SESSAO_DEMO")" $BASE/wines/$WINE_ID)
 else
   VINHO_STATUS=sem-id
   : > /tmp/web-vinho.html
@@ -1998,10 +1982,6 @@ if [ "$code_depois" = "000" ]; then
 else
   echo "WEB_ENCERRADO=nao (health ainda responde $code_depois)"
 fi
-echo "--- requisições de formulário no log do servidor (Run #39) ---"
-grep -E 'Started (POST|GET) "/users' /tmp/web-start.log | head -n 12
-grep -iE 'csrf|authenticity|invalidauth' /tmp/web-start.log | head -n 5
-grep -E 'Completed 422' /tmp/web-start.log | head -n 5
 echo "--- partida das sondas web: últimas 15 linhas do log ---"
 tail -n 15 /tmp/web-start.log
 WEBEOF
