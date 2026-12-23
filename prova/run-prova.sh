@@ -332,6 +332,22 @@
 # só atualiza os números da prova se o verde confirmar. Este toque
 # no script é só o gatilho do workflow (paths) — nenhuma mudança de
 # comportamento da harness.
+# Run #28 (23/12/2026): TETO do connection_pool < 3 — correção do
+# deploy da DEMO no Render (missão dele ao chat principal:
+# "corrija e me mostre pronto"). Espelho do commit 62c96929 da
+# master: o Gemfile declara gem "connection_pool", "< 3" e o lock
+# regenerado move connection_pool 3.0.3 → 2.5.5 (diff só nessa
+# subárvore + a linha em DEPENDENCIES; nenhuma outra gem muda).
+# Medido no Render (deploy dep-dclk0aifngtc73cpiha0, sobre a
+# master fb387e1b): o boot morria em db:prepare com ArgumentError
+# "wrong number of arguments (given 1, expected 0)" em
+# connection_pool.rb:53, chamado pelo RedisCacheStore do
+# activesupport 7.1.6 — a 3.x virou keyword-only e o store da 7.1
+# chama com hash posicional. Previsão nominal: suíte segue 92/92
+# nas duas execuções e db:prepare/boot passam (o defeito morava
+# exatamente no boot com o cache Redis). Este toque no script é
+# só o gatilho do workflow (paths) — nenhuma mudança de
+# comportamento da harness.
 # Este script sempre sai com exit 0: o veredito vai no resultado.md.
 set -u
 cd "$(dirname "$0")/.."

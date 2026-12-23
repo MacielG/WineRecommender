@@ -15,6 +15,7 @@ gem "turbo-rails"
 gem "stimulus-rails"
 gem "jbuilder"
 gem "redis", "~> 5.0"
+gem "connection_pool", "< 3"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
